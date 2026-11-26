@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fable Benchmark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab run log. Summary strip and per-task score bars on top, then one band per task with its three episode clips. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --ink:#16201d; --muted:#5d6b66; --line:#d6ddda;
+  --accent:#1d6b5a; --ok:#1f8a4c; --ok-bg:#e1f3e8; --bad:#b3422f; --bad-bg:#f8e4df; --clean:#0f5fa8; --clean-bg:#e0ecf8;
+  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --surface:#17201d; --ink:#e4ece9; --muted:#93a39d; --line:#2a3632;
+  --accent:#5cc2a6; --ok:#5fd08e; --ok-bg:#163223; --bad:#f08a75; --bad-bg:#3a1f19; --clean:#7db7ef; --clean-bg:#16283a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --surface:#17201d; --ink:#e4ece9; --muted:#93a39d; --line:#2a3632;
+  --accent:#5cc2a6; --ok:#5fd08e; --ok-bg:#163223; --bad:#f08a75; --bad-bg:#3a1f19; --clean:#7db7ef; --clean-bg:#16283a; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:36px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;line-height:1.05}
+h2{font-size:22px;font-weight:700}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{max-width:68ch;color:var(--muted);margin:10px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.top{grid-template-columns:1fr}}
+.score{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.stat span{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px}
+.panel h3{font-size:14px;font-weight:700;margin-bottom:10px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,170px) 1fr 44px;gap:10px;align-items:center;font-size:13px;color:var(--ink);text-decoration:none}
+.bar:hover .bname{color:var(--accent)}
+.bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.cell{height:14px;border-radius:3px;background:var(--bad-bg);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.cell.ok{background:var(--ok);border-color:var(--ok)}
+.cell.clean{background:var(--clean);border-color:var(--clean)}
+.frac{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.proto{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 28px;font-size:14px}
+.proto div{min-width:0}
+.proto dt{font-family:var(--mono);font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.proto dd{margin:2px 0 0;color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters span{font-size:13px;color:var(--muted);margin-right:4px}
+.fbtn{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fbtn:focus-visible,.bar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.task{display:flex;flex-direction:column;gap:14px;scroll-margin-top:12px}
+.thead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.thead p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:72ch}
+.tscore{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.ep{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.ep video{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
+.epb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font:600 12px var(--body);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.clean{background:var(--clean-bg);color:var(--clean)}
+.epn{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.instr{font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--bg);border-radius:6px;padding:6px 8px}
+.meta{display:flex;gap:14px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:600}
+.note{font-size:13.5px;color:var(--ink);margin:0}
+.flags{display:flex;gap:5px;flex-wrap:wrap}
+.flags span{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.foot{font-size:13px;color:var(--muted);max-width:80ch}
+.foot ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <a href="../index.html" style="font-size:13px;color:var(--muted);text-decoration:none">← Visualization Hub</a>
+      <div class="eyebrow">Unitree G1 + Dex3 · MuJoCo · zero-shot VLM policy</div>
+      <h1>Fable Benchmark</h1>
+      <p class="lede" style="margin-top:6px;font-size:17px;color:var(--ink)">Fable as the policy of a G1 humanoid on 10 household tasks.</p>
+      <p class="lede">The model sees only the robot's head and wrist cameras plus its own joint state. Each step it sends base velocity, waist, pelvis height and a right-hand target pose; inverse kinematics turns the hand target into arm joints. No skills, no training, no object poses. 3 episodes per task, one attempt each.</p>
+      <div class="score">
+        <div class="stat"><b id="s-rate">40%</b><span>Success</span></div>
+        <div class="stat"><b id="s-succ">12/30</b><span>Episodes</span></div>
+        <div class="stat"><b id="s-clean">4</b><span>Clean successes</span></div>
+        <div class="stat"><b id="s-calls">55</b><span>Mean steps / episode</span></div>
+      </div>
+    </div>
+    <div class="panel" aria-label="Success per task">
+      <h3>Success per task (3 episodes each)</h3>
+      <div class="bars" id="bars"></div>
+      <div class="legend"><span><i style="background:var(--clean)"></i>Clean success</span><span><i style="background:var(--ok)"></i>Success with contact or drop</span><span><i style="background:var(--bad-bg);border:1px solid var(--bad)"></i>Failure</span></div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <h3>Protocol</h3>
+    <dl class="proto">
+      <div><dt>Action</dt><dd>Base velocity, waist, height, hand open/close, right-hand target pose (IK to 7 arm joints), sent as the same 10 Hz 21-D command the learned policies use.</dd></div>
+      <div><dt>Observation</dt><dd>Head fisheye and wrist camera images (384×224), joint positions, hand pose relative to the pelvis, base odometry.</dd></div>
+      <div><dt>Budget</dt><dd>At most 80 steps per episode, each 0.1–5 s of sim time. The sim pauses while the model thinks.</dd></div>
+      <div><dt>Scoring</dt><dd>Each task's own success check. Lower body: GR00T-WBC. "Clean" means no robot contact with the scene and no drop.</dd></div>
+    </dl>
+  </section>
+
+  <div class="filters" role="group" aria-label="Filter episodes">
+    <span>Show</span>
+    <button class="fbtn" id="f-all" aria-pressed="true" data-f="all">All 30</button>
+    <button class="fbtn" id="f-ok" aria-pressed="false" data-f="ok">Successes</button>
+    <button class="fbtn" id="f-bad" aria-pressed="false" data-f="bad">Failures</button>
+  </div>
+
+  <main id="tasks" style="display:flex;flex-direction:column;gap:36px"></main>
+
+  <section class="foot">
+    <h2 style="font-size:16px;margin-bottom:4px">Notes on the numbers</h2>
+    <ul>
+      <li>Three episodes per task show the rough level (0/3 vs 3/3), not a precise rate.</li>
+      <li>For an external policy, contacts and drops only void "clean"; they do not end the episode. Water plant does not check the can's tilt while carrying and needs no put-back. Tabletop "move" does not check the direction moved.</li>
+      <li>About 28 of roughly 1,650 steps used raw arm joints instead of a hand target, mostly to recover from IK limits.</li>
+      <li>With raw joint commands only (no IK), two earlier tries on tabletop and drawer both failed; the same tabletop episode succeeded with hand targets.</li>
+      <li>Videos play at 2× speed.</li>
+    </ul>
+  </section>
+</div>
+<script>
+const EP=[{"task": "books", "idx": 1, "instr": "stack the book on the other book", "success": false, "clean": false, "calls": 78, "t": 77.6, "flags": []}, {"task": "books", "idx": 2, "instr": "stack the book on the other book", "success": false, "clean": false, "calls": 18, "t": 21.4, "flags": ["world_contact"]}, {"task": "books", "idx": 3, "instr": "stack the book on the other book", "success": false, "clean": false, "calls": 57, "t": 58.0, "flags": ["picked", "dropped"]}, {"task": "drawer", "idx": 1, "instr": "pull out the drawer", "success": true, "clean": false, "calls": 52, "t": 55.3, "flags": ["handle_grasped", "opened", "released", "world_contact"]}, {"task": "drawer", "idx": 2, "instr": "pull out the drawer", "success": true, "clean": true, "calls": 25, "t": 28.4, "flags": ["handle_grasped", "opened", "released"]}, {"task": "drawer", "idx": 3, "instr": "pull out the drawer", "success": true, "clean": true, "calls": 48, "t": 47.7, "flags": ["handle_grasped", "opened", "released"]}, {"task": "fridge", "idx": 1, "instr": "open the fridge", "success": false, "clean": false, "calls": 80, "t": 104.4, "flags": []}, {"task": "fridge", "idx": 2, "instr": "open the fridge", "success": true, "clean": false, "calls": 63, "t": 74.0, "flags": ["handle_grasped", "opened", "released", "world_contact"]}, {"task": "fridge", "idx": 3, "instr": "open the fridge", "success": true, "clean": true, "calls": 70, "t": 81.6, "flags": ["handle_grasped", "opened", "released"]}, {"task": "sofa", "idx": 1, "instr": "get the ball out from under the sofa with the stick", "success": false, "clean": false, "calls": 47, "t": 66.6, "flags": ["picked", "world_contact"]}, {"task": "sofa", "idx": 2, "instr": "get the ball out from under the sofa with the stick", "success": false, "clean": false, "calls": 61, "t": 81.2, "flags": ["picked", "dropped", "world_contact"]}, {"task": "sofa", "idx": 3, "instr": "get the ball out from under the sofa with the stick", "success": false, "clean": false, "calls": 80, "t": 70.2, "flags": ["world_contact"]}, {"task": "tabletop", "idx": 1, "instr": "relocate the bottle leftward on the counter", "success": true, "clean": false, "calls": 26, "t": 37.1, "flags": ["picked", "placed", "dropped", "world_contact"]}, {"task": "tabletop", "idx": 2, "instr": "slide the bowl over rightward on the counter", "success": true, "clean": false, "calls": 56, "t": 60.8, "flags": ["picked", "placed", "dropped"]}, {"task": "tabletop", "idx": 3, "instr": "place the bottle a bit to the right on the counter", "success": false, "clean": false, "calls": 55, "t": 77.8, "flags": ["picked", "reached_receptacle"]}, {"task": "tabletop_rcp", "idx": 1, "instr": "could you put the bottle into the pot", "success": true, "clean": true, "calls": 15, "t": 21.7, "flags": ["picked", "reached_receptacle", "placed"]}, {"task": "tabletop_rcp", "idx": 2, "instr": "the bottle goes in the pot", "success": true, "clean": false, "calls": 66, "t": 91.0, "flags": ["picked", "reached_receptacle", "placed", "world_contact"]}, {"task": "tabletop_rcp", "idx": 3, "instr": "set the towel inside the bowl", "success": false, "clean": false, "calls": 76, "t": 96.0, "flags": ["picked", "reached_receptacle"]}, {"task": "walking", "idx": 1, "instr": "place the bowl on the dining table", "success": false, "clean": false, "calls": 50, "t": 64.0, "flags": ["picked", "dropped", "world_contact"]}, {"task": "walking", "idx": 2, "instr": "place the bottle on the counter", "success": false, "clean": false, "calls": 77, "t": 79.0, "flags": ["world_contact"]}, {"task": "walking", "idx": 3, "instr": "pick up the bottle and set it on the counter", "success": false, "clean": false, "calls": 45, "t": 47.7, "flags": ["picked", "dropped", "world_contact"]}, {"task": "water_plant", "idx": 1, "instr": "water the plant", "success": true, "clean": false, "calls": 75, "t": 100.6, "flags": ["picked", "reached_receptacle", "watered", "world_contact"]}, {"task": "water_plant", "idx": 2, "instr": "water the plant", "success": false, "clean": false, "calls": 80, "t": 136.7, "flags": ["picked", "world_contact"]}, {"task": "water_plant", "idx": 3, "instr": "water the plant", "success": true, "clean": false, "calls": 38, "t": 56.3, "flags": ["picked", "reached_receptacle", "watered", "world_contact"]}, {"task": "wipe_inhand", "idx": 1, "instr": "wipe the blackboard", "success": false, "clean": false, "calls": 22, "t": 38.6, "flags": ["picked", "reached_receptacle", "placed"]}, {"task": "wipe_inhand", "idx": 2, "instr": "wipe the blackboard", "success": false, "clean": false, "calls": 61, "t": 101.0, "flags": ["picked", "reached_receptacle"]}, {"task": "wipe_inhand", "idx": 3, "instr": "wipe the blackboard", "success": false, "clean": false, "calls": 39, "t": 57.2, "flags": ["picked", "reached_receptacle"]}, {"task": "wipe_pick", "idx": 1, "instr": "pick up the eraser and put it back on the chalk tray", "success": false, "clean": false, "calls": 77, "t": 92.0, "flags": ["world_contact"]}, {"task": "wipe_pick", "idx": 2, "instr": "pick up the eraser and put it back on the chalk tray", "success": true, "clean": false, "calls": 30, "t": 35.6, "flags": ["picked", "reached_receptacle", "placed", "world_contact"]}, {"task": "wipe_pick", "idx": 3, "instr": "pick up the eraser and put it back on the chalk tray", "success": false, "clean": false, "calls": 76, "t": 91.0, "flags": ["world_contact"]}];
+const TASKS=[
+ ["drawer","Open drawer","Walk to a dresser, grasp the handle, pull the drawer open and let go."],
+ ["tabletop","Tabletop move","Pick an object and set it down elsewhere on the same counter."],
+ ["tabletop_rcp","Tabletop into container","Pick an object and put it into a pot or bowl on the counter."],
+ ["fridge","Open fridge","Walk to the fridge, grasp the door handle and swing the door open."],
+ ["water_plant","Water plant","Pick up the watering can, find the plant and tilt the spout over it."],
+ ["wipe_pick","Eraser pick and return","Lift the eraser from the blackboard's chalk tray and put it back."],
+ ["walking","Walk and deliver","Pick an object and carry it to another piece of furniture in the room."],
+ ["wipe_inhand","Wipe blackboard","Eraser starts in hand: wipe 90% of the chalk patch, then return it to the tray."],
+ ["sofa","Toy under sofa","Take the stick from the wall and sweep the ball out from under the sofa."],
+ ["books","Stack books","Pick a book and stack it on the other book."]
+];
+const NOTES={
+ "tabletop_1":"First top-down grasp closed on air; second, servoing on the wrist image, held. Moved ~15 cm left and released.",
+ "tabletop_2":"Pinched the rim of a square dish after many probing moves. First set-down left it leaning, so re-grasped and set it flat.",
+ "tabletop_3":"Picked the pump bottle by its head, then released past the counter edge. It fell to the floor, 3–6 cm beyond reach.",
+ "tabletop_rcp_1":"Estimated bottle height from two head-camera views, grasped the pump head first try and dropped it into the pot. 15 steps.",
+ "tabletop_rcp_2":"Dark scene. Knocked the spray bottle over, one grasp slipped; finally pinched the head of the lying bottle and put it in the pot.",
+ "tabletop_rcp_3":"Carried the towel roll to the bowl but released it on the rim; it toppled. Then misjudged table height and grasped air.",
+ "walking_1":"Picked the bowl from a low table and carried it over, but it ended on the floor beside the dining table.",
+ "walking_2":"Small bottle on a coffee table: four closes, all empty. Depth and height misjudged throughout.",
+ "walking_3":"Very dark scene. Side grasp worked first try; released at furniture it took for the counter, but placement did not register.",
+ "drawer_1":"First two closes missed or slipped and bumped the drawer. Third held; arm pull, then release.",
+ "drawer_2":"Walked up, sidestepped to line up, grasped the top drawer's handle first try, pulled, walked back, released. 25 steps.",
+ "drawer_3":"Handle at the edge of reach and the base turned with each arm move. Two small steps forward, then a grasp held.",
+ "fridge_1":"Handle was a thin vertical line at the door edge at the limit of reach. Every close came up empty; used all 80 steps.",
+ "fridge_2":"Clear handle bar. Horizontal grasp, arm pull, then walked backwards and sideways along the door arc. 87% open.",
+ "fridge_3":"First pull only cracked the door; pushed the door edge out with the open hand, re-grasped and walked the arc. 95% open, clean.",
+ "wipe_pick_1":"Tray near the wall and at the reach limit. Base corrections overshot or turned the robot; never got over the eraser.",
+ "wipe_pick_2":"45° forward-down approach with sideways closing worked: grasp, lift ~10 cm, set back down. 30 steps.",
+ "wipe_pick_3":"First close caught only one end and flipped the eraser. The base twisted against reaches; three later closes were empty.",
+ "wipe_inhand_1":"Start grasp pointed down. A large wrist reorientation flung the eraser onto the board.",
+ "wipe_inhand_2":"About ten strokes with clear board contact, but no cell counted as wiped: likely not the felt face, or not flat within 5°.",
+ "wipe_inhand_3":"Tried two other hand orientations; the chalk patch still did not change.",
+ "water_plant_1":"Dark scene; several empty closes before squatting onto the handle bar. Turned ~80°, walked to the plant, tilted ~55°.",
+ "water_plant_2":"Needed four tries to grasp the handle (step 52). Misjudged the spout direction and plant distance; ran out of steps.",
+ "water_plant_3":"Handle held on the first close. Turned ~180° to find the plant by a wall, stepped closer, tilted. 38 steps.",
+ "sofa_1":"Grasped the stick and carried it to the sofa, but fell while sidestepping around a dog bed with the stick held out.",
+ "sofa_2":"Reached the sofa with the ball in view; the stick slipped out of the hand while re-orienting the arm to sweep.",
+ "sofa_3":"Never held the stick: each close was empty and the stick got knocked along the wall.",
+ "books_1":"Low desk: squatting moved the pelvis back, leaving the book a few cm beyond reach.",
+ "books_2":"The first probe for the table height tipped the book onto the floor, out of reach.",
+ "books_3":"Pinched the book's overhanging edge and lifted it, but never found the other book; it slipped during a fast walk."
+};
+const FLAGS=new Set(["picked","reached_receptacle","placed","handle_grasped","opened","watered","wiped","dropped","world_contact"]);
+const byTask={};EP.forEach(e=>(byTask[e.task]??=[]).push(e));
+Object.values(byTask).forEach(a=>a.sort((x,y)=>x.idx-y.idx));
+const ok=EP.filter(e=>e.success).length;
+document.getElementById("s-succ").textContent=ok+"/"+EP.length;
+document.getElementById("s-rate").textContent=Math.round(100*ok/EP.length)+"%";
+document.getElementById("s-clean").textContent=EP.filter(e=>e.clean).length;
+document.getElementById("s-calls").textContent=Math.round(EP.reduce((s,e)=>s+e.calls,0)/EP.length);
+const bars=document.getElementById("bars"),main=document.getElementById("tasks");
+TASKS.forEach(([k,name,desc])=>{
+  const eps=byTask[k]||[];const n=eps.filter(e=>e.success).length;
+  const a=document.createElement("a");a.className="bar";a.href="#t-"+k;
+  a.innerHTML='<span class="bname">'+name+'</span><span class="cells">'+eps.map(e=>'<span class="cell'+(e.clean?' clean':e.success?' ok':'')+'" title="Episode '+e.idx+'"></span>').join("")+'</span><span class="frac">'+n+'/'+eps.length+'</span>';
+  a.addEventListener("click",ev=>{ev.preventDefault();document.getElementById("t-"+k).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});
+  bars.appendChild(a);
+  const sec=document.createElement("section");sec.className="task";sec.id="t-"+k;
+  sec.innerHTML='<div class="thead"><div><h2>'+name+'</h2><p>'+desc+'</p></div><span class="tscore">'+n+' / '+eps.length+' success</span></div><div class="grid"></div>';
+  const g=sec.querySelector(".grid");
+  eps.forEach(e=>{
+    const id=k+"_"+e.idx;const c=document.createElement("article");c.className="ep";c.dataset.ok=e.success?"1":"0";
+    const chip=e.clean?'<span class="chip clean">Clean success</span>':e.success?'<span class="chip ok">Success</span>':'<span class="chip bad">Failed</span>';
+    const fl=e.flags.filter(f=>FLAGS.has(f)).map(f=>'<span>'+f+'</span>').join("");
+    c.innerHTML='<video controls muted playsinline preload="none" poster="media/fable-benchmark/'+id+'.jpg" src="media/fable-benchmark/'+id+'.mp4"></video><div class="epb"><div class="row">'+chip+'<span class="epn">Episode '+e.idx+'</span></div><div class="instr">"'+e.instr+'"</div><div class="meta"><span><b>'+e.calls+'</b> steps</span><span><b>'+e.t.toFixed(0)+' s</b> sim time</span></div><p class="note">'+(NOTES[id]||"")+'</p>'+(fl?'<div class="flags">'+fl+'</div>':'')+'</div>';
+    g.appendChild(c);
+  });
+  main.appendChild(sec);
+});
+document.querySelectorAll(".fbtn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".fbtn").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+  const f=b.dataset.f;
+  document.querySelectorAll(".ep").forEach(c=>{c.hidden=f==="ok"?c.dataset.ok!=="1":f==="bad"?c.dataset.ok!=="0":false;});
+  document.querySelectorAll(".task").forEach(s=>{s.hidden=![...s.querySelectorAll(".ep")].some(c=>!c.hidden);});
+}));
+</script>
+
+</body></html>
