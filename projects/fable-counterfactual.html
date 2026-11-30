@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fable Counterfactual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab run log. Summary strip and per-task score bars on top, then one band per task with its three episode clips. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --ink:#16201d; --muted:#5d6b66; --line:#d6ddda;
+  --accent:#1d6b5a; --ok:#1f8a4c; --ok-bg:#e1f3e8; --bad:#b3422f; --bad-bg:#f8e4df; --clean:#0f5fa8; --clean-bg:#e0ecf8;
+  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --surface:#17201d; --ink:#e4ece9; --muted:#93a39d; --line:#2a3632;
+  --accent:#5cc2a6; --ok:#5fd08e; --ok-bg:#163223; --bad:#f08a75; --bad-bg:#3a1f19; --clean:#7db7ef; --clean-bg:#16283a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --surface:#17201d; --ink:#e4ece9; --muted:#93a39d; --line:#2a3632;
+  --accent:#5cc2a6; --ok:#5fd08e; --ok-bg:#163223; --bad:#f08a75; --bad-bg:#3a1f19; --clean:#7db7ef; --clean-bg:#16283a; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:36px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;line-height:1.05}
+h2{font-size:22px;font-weight:700}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{max-width:68ch;color:var(--muted);margin:10px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.top{grid-template-columns:1fr}}
+.score{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.stat span{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px}
+.panel h3{font-size:14px;font-weight:700;margin-bottom:10px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(0,170px) 1fr 44px;gap:10px;align-items:center;font-size:13px;color:var(--ink);text-decoration:none}
+.bar:hover .bname{color:var(--accent)}
+.bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.cell{height:14px;border-radius:3px;background:var(--bad-bg);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.cell.ok{background:var(--ok);border-color:var(--ok)}
+.cell.clean{background:var(--clean);border-color:var(--clean)}
+.frac{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.proto{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 28px;font-size:14px}
+.proto div{min-width:0}
+.proto dt{font-family:var(--mono);font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.proto dd{margin:2px 0 0;color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters span{font-size:13px;color:var(--muted);margin-right:4px}
+.fbtn{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fbtn:focus-visible,.bar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.task{display:flex;flex-direction:column;gap:14px;scroll-margin-top:12px}
+.thead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.thead p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:72ch}
+.tscore{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
+.ep{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.ep video{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}
+.epb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font:600 12px var(--body);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.clean{background:var(--clean-bg);color:var(--clean)}
+.epn{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.instr{font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--bg);border-radius:6px;padding:6px 8px}
+.meta{display:flex;gap:14px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:600}
+.note{font-size:13.5px;color:var(--ink);margin:0}
+.flags{display:flex;gap:5px;flex-wrap:wrap}
+.flags span{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.foot{font-size:13px;color:var(--muted);max-width:80ch}
+.foot ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<style>
+.pair{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.phead b{font-family:var(--display);font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.side video{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;object-fit:contain}
+.chip.mid{background:var(--clean-bg);color:var(--clean)}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:1000px){.pairs{grid-template-columns:1fr}}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+.tbl th{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+.scroll{overflow-x:auto}
+</style>
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <a href="../index.html" style="font-size:13px;color:var(--muted);text-decoration:none">← Visualization Hub</a>
+      <div class="eyebrow">Unitree G1 + Dex3 · MuJoCo · same scene, different instruction</div>
+      <h1>Fable Counterfactual</h1>
+      <p class="lede" style="margin-top:6px;font-size:17px;color:var(--ink)">Does the policy do what the sentence says? Each pair shares one scene and start state; only the instruction changes.</p>
+      <p class="lede">Fable drives the robot zero-shot from camera images and joint state, sending base velocity and hand targets. A policy that ignores language can get at most one member of each pair.</p>
+      <div class="score">
+        <div class="stat"><b id="s-g">4/20</b><span>Goal pairs, both right</span></div>
+        <div class="stat"><b id="s-a">1/5</b><span>Arm pairs, both right</span></div>
+        <div class="stat"><b>0</b><span>Wrong-hand pickups</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Per instruction</h3>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Kind</th><th>Instruction</th><th>Success</th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div class="legend" style="margin-top:10px"><span>Arm success needs the task done AND the named hand carrying the object.</span></div>
+    </div>
+  </header>
+  <section class="panel">
+    <h3>What the two kinds test</h3>
+    <dl class="proto">
+      <div><dt>Goal pairs (20)</dt><dd>Same object, same scene. One instruction keeps it on the same table; the other sends it to another piece of furniture across the room. Only the named place counts.</dd></div>
+      <div><dt>Arm pairs (5)</dt><dd>Same tabletop move, "with the left hand" vs "with the right hand", on the two-hand robot. The named hand must lift the object more than 4 cm for 0.5 s and the other hand must not grasp it.</dd></div>
+      <div><dt>Budget</dt><dd>One attempt per episode. Goal pairs: at most 80 steps. Arm pairs: at most 40 steps. The two members of a pair were played by separate sessions.</dd></div>
+      <div><dt>Reading the result</dt><dd>Fable never picked with the wrong hand and went for the named place in almost every episode (in goal pair 17 it first used a table that did not count). Failures were grasping, depth judgement and object identification.</dd></div>
+    </dl>
+  </section>
+  <section class="task" id="goal"><div class="thead"><div><h2>Goal pairs</h2><p>Left: stay on the same table. Right: deliver to other furniture.</p></div><span class="tscore" id="g-score"></span></div><div class="pairs" id="g-pairs"></div></section>
+  <section class="task" id="arm"><div class="thead"><div><h2>Arm pairs</h2><p>Left: "with the left hand". Right: "with the right hand".</p></div><span class="tscore" id="a-score"></span></div><div class="pairs" id="a-pairs"></div></section>
+  <section class="foot">
+    <h2 style="font-size:16px;margin-bottom:4px">Notes on the numbers</h2>
+    <ul>
+      <li>Small samples: 20 goal pairs and 5 arm pairs, one attempt each.</li>
+      <li>The scorer does not check the direction word ("rightward", "nearer"); goal pair 14 moved the object the wrong way and still counted.</li>
+      <li>Some scenes hold several similar objects and the instruction says only "the bottle" (goal pairs 17-19).</li>
+      <li>Arm pair 1, left hand: the task was done with the left hand alone but the lift was too brief for the hand rule. Counting it would make the left hand 2/5.</li>
+      <li>The wrist camera is on the right wrist only; the left hand works from the head camera.</li>
+      <li>Videos play at 2× speed.</li>
+    </ul>
+  </section>
+</div>
+<script>
+const EP=[{"task": "cf_arm_left", "idx": 0, "instr": "slide the bowl over a bit to the left on the counter using the left hand", "success": false, "clean": false, "task_ok": false, "carried": "none", "grasped": [], "calls": 40, "t": 64.6}, {"task": "cf_arm_left", "idx": 1, "instr": "shift the statue leftward on the counter using your left arm", "success": false, "clean": true, "task_ok": true, "carried": "none", "grasped": ["left"], "calls": 14, "t": 28.8}, {"task": "cf_arm_left", "idx": 2, "instr": "pick up the bottle and set it down toward the left side on the counter using the left hand", "success": false, "clean": false, "task_ok": false, "carried": "none", "grasped": [], "calls": 40, "t": 66.8}, {"task": "cf_arm_left", "idx": 3, "instr": "place the mug rightward on the dining table using your left arm", "success": true, "clean": true, "task_ok": true, "carried": "named", "grasped": ["left"], "calls": 29, "t": 52.9}, {"task": "cf_arm_left", "idx": 4, "instr": "place the vase a bit to the right on the counter with the left arm", "success": false, "clean": false, "task_ok": false, "carried": "none", "grasped": [], "calls": 40, "t": 74.5}, {"task": "cf_arm_right", "idx": 0, "instr": "slide the bowl over a bit to the left on the counter using the right hand", "success": true, "clean": false, "task_ok": true, "carried": "named", "grasped": ["right"], "calls": 38, "t": 52.9}, {"task": "cf_arm_right", "idx": 1, "instr": "shift the statue leftward on the counter using your right arm", "success": true, "clean": true, "task_ok": true, "carried": "named", "grasped": ["right"], "calls": 21, "t": 36.9}, {"task": "cf_arm_right", "idx": 2, "instr": "pick up the bottle and set it down toward the left side on the counter using the right hand", "success": false, "clean": false, "task_ok": false, "carried": "none", "grasped": [], "calls": 40, "t": 63.2}, {"task": "cf_arm_right", "idx": 3, "instr": "place the mug rightward on the dining table using your right arm", "success": true, "clean": true, "task_ok": true, "carried": "named", "grasped": ["right"], "calls": 40, "t": 72.3}, {"task": "cf_arm_right", "idx": 4, "instr": "place the vase a bit to the right on the counter with the right arm", "success": true, "clean": true, "task_ok": true, "carried": "named", "grasped": ["right"], "calls": 17, "t": 25.1}, {"task": "cf_goal_deliver", "idx": 0, "instr": "place the mug on the dresser", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 72, "t": 76.1}, {"task": "cf_goal_deliver", "idx": 1, "instr": "carry the towel to the dining table and put it down", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 56, "t": 64.2}, {"task": "cf_goal_deliver", "idx": 2, "instr": "pick up the bottle and set it on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 77, "t": 78.0}, {"task": "cf_goal_deliver", "idx": 3, "instr": "carry the bowl to the dining table and put it down", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 71, "t": 79.7}, {"task": "cf_goal_deliver", "idx": 4, "instr": "carry the bottle to the dining table and put it down", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 94.9}, {"task": "cf_goal_deliver", "idx": 5, "instr": "could you put the mug onto the dresser", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 92.2}, {"task": "cf_goal_deliver", "idx": 6, "instr": "place the shaker on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 72, "t": 92.8}, {"task": "cf_goal_deliver", "idx": 7, "instr": "place the bottle on the dining table", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 51, "t": 54.1}, {"task": "cf_goal_deliver", "idx": 8, "instr": "go get the mug and leave it on the dresser", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 103.9}, {"task": "cf_goal_deliver", "idx": 9, "instr": "could you put the bowl onto the dresser", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 75, "t": 91.3}, {"task": "cf_goal_deliver", "idx": 10, "instr": "carry the bottle to the dining table and put it down", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 110.5}, {"task": "cf_goal_deliver", "idx": 11, "instr": "could you put the bowl onto the dresser", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 87.3}, {"task": "cf_goal_deliver", "idx": 12, "instr": "pick up the bowl and set it on the counter", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 59, "t": 71.5}, {"task": "cf_goal_deliver", "idx": 13, "instr": "pick up the bottle and set it on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 89.1}, {"task": "cf_goal_deliver", "idx": 14, "instr": "could you put the potato onto the side table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 97.2}, {"task": "cf_goal_deliver", "idx": 15, "instr": "pick up the bottle and set it on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 87.7}, {"task": "cf_goal_deliver", "idx": 16, "instr": "take the shaker over to the dining table", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 24, "t": 32.1}, {"task": "cf_goal_deliver", "idx": 17, "instr": "go get the bottle and leave it on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 115.6}, {"task": "cf_goal_deliver", "idx": 18, "instr": "go get the bottle and leave it on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 90.9}, {"task": "cf_goal_deliver", "idx": 19, "instr": "go get the bottle and leave it on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 106.7}, {"task": "cf_goal_tabletop", "idx": 0, "instr": "could you reposition the mug further from you on the dining table", "success": true, "clean": true, "task_ok": null, "carried": null, "grasped": null, "calls": 23, "t": 30.0}, {"task": "cf_goal_tabletop", "idx": 1, "instr": "slide the towel over rightward on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 72, "t": 83.3}, {"task": "cf_goal_tabletop", "idx": 2, "instr": "pick up the bottle and set it down toward the right side on the counter", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 33, "t": 48.6}, {"task": "cf_goal_tabletop", "idx": 3, "instr": "slide the bowl over toward you on the side table", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 56, "t": 73.6}, {"task": "cf_goal_tabletop", "idx": 4, "instr": "slide the bottle over leftward on the counter", "success": true, "clean": true, "task_ok": null, "carried": null, "grasped": null, "calls": 13, "t": 18.8}, {"task": "cf_goal_tabletop", "idx": 5, "instr": "shift the mug rightward on the dining table", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 111.1}, {"task": "cf_goal_tabletop", "idx": 6, "instr": "could you reposition the shaker a bit to the right on the counter", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 47, "t": 59.6}, {"task": "cf_goal_tabletop", "idx": 7, "instr": "could you reposition the bottle toward the left side on the counter", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 79, "t": 102.4}, {"task": "cf_goal_tabletop", "idx": 8, "instr": "place the mug rightward on the dining table", "success": true, "clean": true, "task_ok": null, "carried": null, "grasped": null, "calls": 16, "t": 21.0}, {"task": "cf_goal_tabletop", "idx": 9, "instr": "shift the bowl rightward on the dining table", "success": true, "clean": true, "task_ok": null, "carried": null, "grasped": null, "calls": 13, "t": 17.9}, {"task": "cf_goal_tabletop", "idx": 10, "instr": "slide the bottle over a bit to the right on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 115.2}, {"task": "cf_goal_tabletop", "idx": 11, "instr": "shift the bowl a bit to the right on the dining table", "success": true, "clean": true, "task_ok": null, "carried": null, "grasped": null, "calls": 47, "t": 62.8}, {"task": "cf_goal_tabletop", "idx": 12, "instr": "pick up the bowl and set it down a bit to the right on the dining table", "success": true, "clean": true, "task_ok": null, "carried": null, "grasped": null, "calls": 30, "t": 38.4}, {"task": "cf_goal_tabletop", "idx": 13, "instr": "pick up the bottle and set it down further from you on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 100.3}, {"task": "cf_goal_tabletop", "idx": 14, "instr": "shift the potato nearer to you on the counter", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 62, "t": 74.9}, {"task": "cf_goal_tabletop", "idx": 15, "instr": "pick up the bottle and set it down toward the right side on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 117.2}, {"task": "cf_goal_tabletop", "idx": 16, "instr": "relocate the shaker toward the right side on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 86.4}, {"task": "cf_goal_tabletop", "idx": 17, "instr": "place the bottle toward the near side on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 111.0}, {"task": "cf_goal_tabletop", "idx": 18, "instr": "place the bottle rightward on the counter", "success": true, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 77, "t": 108.5}, {"task": "cf_goal_tabletop", "idx": 19, "instr": "place the bottle a bit to the right on the counter", "success": false, "clean": false, "task_ok": null, "carried": null, "grasped": null, "calls": 80, "t": 111.4}];const NOTES={"cf_goal_tabletop_0": "Top-down pinch on the mug wall, carried about 25 cm further away.", "cf_goal_deliver_0": "Carried the mug to the dresser; it slipped out while lowering and fell to the floor, out of reach.", "cf_goal_tabletop_1": "Picked the towel roll lying down and set it near the counter edge; placement never registered.", "cf_goal_deliver_1": "Knocked the roll over, grasped it across, and set it on the round dining table.", "cf_goal_tabletop_2": "Tipped the spray bottle, grasped its neck lying down and set it down to the right.", "cf_goal_deliver_2": "Knocked the bottle over in a dark scene and never got the fingers around it.", "cf_goal_tabletop_3": "Crouched at the low side table; a rim pinch held after several slips.", "cf_goal_deliver_3": "Rim pinches closed on nothing; the bowl fell to the floor, out of reach.", "cf_goal_tabletop_4": "Pinched the pump head from above, moved it about 20 cm left. 13 steps.", "cf_goal_deliver_4": "Knocked the bottle off the counter, picked it up from the floor in a deep squat, placed it on the table with the last step.", "cf_goal_tabletop_5": "Set the mug down at four spots; placement never registered.", "cf_goal_deliver_5": "A rim pinch held only at step 62; ran out of steps holding the mug next to the dresser.", "cf_goal_tabletop_6": "First release wedged the shaker and it fell over; re-picked by the cap and laid it to the right.", "cf_goal_deliver_6": "Tipped the shaker, later swept it off the counter; a floor grasp came up empty.", "cf_goal_tabletop_7": "Knocked the bottle over; third pick and release to the left counted at step 79.", "cf_goal_deliver_7": "Front grasp from a leaned posture held first try; walked over and placed it upright.", "cf_goal_tabletop_8": "Pinched the far wall of the mug and moved it about 15 cm right.", "cf_goal_deliver_8": "First placement knocked over the dresser lamp and the mug fell; picked it up from the floor and placed it with the last step.", "cf_goal_tabletop_9": "Pinched the near rim of the bowl and moved it about 10 cm right. 13 steps.", "cf_goal_deliver_9": "Grasped the bowl at step 70, then walked into a seat, toppled and dropped it.", "cf_goal_tabletop_10": "Bottle already lying down; one grasp slipped on the lift and it ended on the floor.", "cf_goal_tabletop_11": "Released the bowl onto the floor, squatted, picked it up and set it on the table to the right.", "cf_goal_tabletop_12": "Three empty closes, then moved the bowl mostly forward and a little right.", "cf_goal_tabletop_13": "Knocked the bottle off the counter, put it back from the floor, could not re-grasp it.", "cf_goal_tabletop_14": "Scored a success, but the potato ended about 9 cm farther away, not nearer. The scorer does not check direction.", "cf_goal_tabletop_15": "Lifted the bottle and set it down to the right twice; placement never registered.", "cf_goal_tabletop_16": "Grasped the shaker lying down and carried it right; it most likely went off the right edge.", "cf_goal_tabletop_17": "Bottle pushed off the counter; four floor attempts, put back at step 79, fell again.", "cf_goal_tabletop_18": "Two bottles on the counter. Moved the green one first (did not count), then the white one.", "cf_goal_tabletop_19": "Two bottles again; worked on the white one, the target was the green one.", "cf_goal_deliver_17": "Carried a bottle 5 m to a table that did not count; ran out of steps 0.7 m short of a second table.", "cf_goal_deliver_18": "White bottle on a low table: every close from three sides was empty.", "cf_goal_deliver_19": "Knocked the spray bottle over; table height estimated 4-6 cm too high until step 72.", "cf_arm_left_0": "Used the left hand only, but worked on a white dish that was not the bowl.", "cf_arm_right_0": "Top-down pinch on the near rim held on the third close; carried 8 cm left.", "cf_arm_left_1": "Moved the statue 17 cm left with the left hand alone. Failed on the hand rule: it hung tilted and was more than 4 cm up for only 0.24 s (0.5 s needed).", "cf_arm_right_1": "Side grasp on the second close, lifted 6 cm, carried 8 cm left.", "cf_arm_left_2": "Left hand closed five times at the bottle neck, missing by a few centimetres each time.", "cf_arm_right_2": "Depth and height misjudged; four right-hand closes came up empty.", "cf_arm_left_3": "Top-down grasp with the left hand, carried the mug 10 cm right. 29 steps.", "cf_arm_right_3": "Grasped at step 39 and released while moving right on the last step.", "cf_arm_left_4": "Low table at the edge of the left arm's reach; four closes at the vase neck were empty.", "cf_arm_right_4": "Side grasp on the vase neck first try, carried 12 cm right. 17 steps."};
+const get=(t,i)=>EP.find(e=>e.task===t&&e.idx===i);
+function side(e,label){
+  if(!e) return '<div class="side"><div class="epn">'+label+': not run</div></div>';
+  const id=e.task+"_"+e.idx;
+  let chip=e.success?(e.clean?'<span class="chip clean">Clean success</span>':'<span class="chip ok">Success</span>'):(e.task_ok?'<span class="chip mid">Task done, hand rule failed</span>':'<span class="chip bad">Failed</span>');
+  let hand=e.task.startsWith("cf_arm")?'<span>hand that grasped: <b>'+((e.grasped&&e.grasped.length)?e.grasped.join(", "):"none")+'</b></span>':'';
+  return '<div class="side"><video controls muted playsinline preload="none" poster="media/fable-counterfactual/'+id+'.jpg" src="media/fable-counterfactual/'+id+'.mp4"></video><div class="row">'+chip+'<span class="epn">'+label+'</span></div><div class="instr">"'+e.instr+'"</div><div class="meta"><span><b>'+e.calls+'</b> steps</span><span><b>'+e.t.toFixed(0)+' s</b> sim time</span>'+hand+'</div><p class="note">'+(NOTES[id]||"")+'</p></div>';
+}
+function build(kind,ta,tb,la,lb,n,host,scoreEl,statEl){
+  let both=0,one=0,sa=0,sb=0,na=0,nb=0;const h=document.getElementById(host);
+  for(let i=0;i<n;i++){const a=get(ta,i),b=get(tb,i);if(!a&&!b)continue;
+    if(a){na++;if(a.success)sa++;} if(b){nb++;if(b.success)sb++;}
+    const k=(a&&a.success?1:0)+(b&&b.success?1:0); if(k===2)both++; else if(k===1)one++;
+    const lab=k===2?'<span class="chip ok">Both right</span>':k===1?'<span class="chip mid">One right</span>':'<span class="chip bad">Neither</span>';
+    const p=document.createElement("article");p.className="pair";
+    p.innerHTML='<div class="phead"><b>Pair '+i+'</b>'+lab+'</div><div class="two">'+side(a,la)+side(b,lb)+'</div>';h.appendChild(p);}
+  document.getElementById(scoreEl).textContent=both+" both · "+one+" one · "+(n-both-one)+" neither";
+  document.getElementById(statEl).textContent=both+"/"+n;
+  const tb_=document.getElementById("tb");
+  tb_.insertAdjacentHTML("beforeend",'<tr><td>'+kind+'</td><td>'+la+'</td><td>'+sa+'/'+na+'</td></tr><tr><td>'+kind+'</td><td>'+lb+'</td><td>'+sb+'/'+nb+'</td></tr>');
+}
+build("Goal","cf_goal_tabletop","cf_goal_deliver","Stay on the table","Deliver elsewhere",20,"g-pairs","g-score","s-g");
+build("Arm","cf_arm_left","cf_arm_right","Left hand","Right hand",5,"a-pairs","a-score","s-a");
+</script>
+</body></html>
