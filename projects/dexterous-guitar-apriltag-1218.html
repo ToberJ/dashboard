@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preload" as="image" href="../assets/guitar-hub/apriltag-1218/views.jpg">
-<title>G1 guitar · AprilTag, seated left-hand control and Mario at ¼ speed</title>
-<meta name="description" content="RealSense measurements from December 17, followed by the seated MuJoCo setup and a left-hand Mario policy comparison.">
+<title>Dexterous Guitar · Dec 18 Update</title>
+<meta name="description" content="December 18, 2026. RealSense and AprilTag accuracy, the seated G1 setup, and Mario results at one-sixth and one-quarter speed.">
 <style>
 :root{--bg:#f8faf9;--ink:#102a3d;--mut:#485f6c;--rule:#d5dfe2;--a:#ae411b;--b:#11629c;--teal:#006c5c;--paper:white;--accent:var(--a);--small:clamp(14px,1.22vw,20px)}
 *{box-sizing:border-box}
@@ -153,12 +153,16 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 #stress .take{font-size:clamp(15px,1.7vw,26px)}
 @media(max-width:720px) and (orientation:portrait){#mario-quarter .body{grid-template-columns:1fr}.chapters{gap:5px}.chapters button{font-size:12px;padding:.38em .53em}#mario-video{max-height:29vh}#stress th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}#stress .tabs button{padding:6px 9px}#stress th{font-size:12px}#mario-quarter .take{font-size:15px}}
 @media(max-height:600px) and (orientation:landscape){#stress table{font-size:11px}#stress h2{font-size:20px}#stress{gap:5px}#stress th,#stress td{padding:.14em .25em}#stress .take,#stress .tabs button,.chapters button{font-size:11px}#mario-video{max-height:35vh}#mario-quarter .stat p{font-size:13px}#mario-quarter figcaption{font-size:11px}#mario-quarter .take{font-size:13px}}
+.update{padding-left:1.15em;border-left:1px solid var(--rule);font-weight:650}
+#visionTable tr:nth-child(2)>*{border-bottom:2px solid #a8beca}
+@media(max-width:720px){nav{gap:10px}nav .update{padding-left:.7em;font-size:13px}#vision td,#vision th{padding:.36em .16em}#vision .pair,#vision .labelrow{max-width:76%}}
+@media(max-width:360px){nav .update{font-size:12px}nav{gap:7px}nav button,nav a,#notesBtn{font-size:12px}#vision .pair,#vision .labelrow{max-width:65%}#vision td,#vision th{padding:.28em .1em}}
 </style></head>
 <body><div id="frame">
-<nav><a href="../index.html">← Hub</a><span class="crumb">Dexterous Guitar</span><a class="wide" href="#apriltag">AprilTag</a><a class="wide" href="#policy">Left hand · ⅙×</a><a class="wide" href="#mario-quarter">Both hands · ¼×</a><button id="menu" class="push">Contents</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
+<nav><a href="../index.html">← Hub</a><span class="update"><span class="wide">Dexterous Guitar · </span>Dec 18 Update</span><button id="menu" class="push">Contents</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
 <main id="talk">
 <section id="accuracy" class="active" data-name="Hardware" data-title="Real AprilTag accuracy">
-<header><div class="kicker">G1 hardware · 17 Dec 2026 · 8 poses near 25 cm</div><h1>Millimeter-scale tracking with AprilTag</h1></header>
+<header><div class="kicker">G1 hardware · Dec 17 measurements · 8 poses near 25 cm</div><h1>Millimeter-scale tracking with AprilTag</h1></header>
 <div class="body">
 <div class="stats">
  <div class="stat"><div class="hero orange">0.83<small> mm</small></div><p>Tag center · relative RMS error</p></div>
@@ -244,10 +248,10 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <template><p>We calibrated the D435i color camera using 40 selected views. The fitted focal lengths were 914.55 and 912.68 px. The principal point was (650.94, 378.42) px. The radial coefficients were 0.14045 and −0.27766.</p><p>Reprojection error measures the image fit on the calibration set. The rotation and position rows use ten separate rigid-panel poses. We measured the spread around a single fitted board-to-tag transform. The ChArUco reference contributes uncertainty.</p><p>The 5.57 mm result spans a wider range of distances and viewing angles than the seven small movements at 24.7 cm. Neither test establishes absolute accuracy in the robot’s pelvis frame.</p></template>
 </section>
 <section id="vision" data-name="Camera comparison" data-title="Real and simulated images">
-<header><div class="kicker">Optical test · Same seven moves · Same detector</div><h2>The simulated camera gives smaller errors</h2></header>
+<header><div class="kicker">Camera comparison · Same seven moves</div><h2>The simulated camera gives smaller errors</h2></header>
 <div class="equal">
 <div>
-<div class="tabs" aria-label="Detector"><button data-mode="pupil" aria-pressed="true">pupil_apriltags</button><button data-mode="opencv" aria-pressed="false">OpenCV</button></div>
+
 <table><thead><tr><th>RMS error</th><th class="orange">Real</th><th class="blue">Sim</th></tr></thead><tbody id="visionTable"></tbody></table>
 </div>
 <div>
@@ -257,8 +261,8 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <div class="fine" id="poseText" aria-live="polite"></div>
 </div>
 </div>
-<p class="take">Real images include lens and mounting effects. The board reference adds uncertainty.</p>
-<template><p>We rendered the tag and paper at the eight board-derived poses. The simulator included the calibrated camera, radial distortion, blur and image noise. We averaged ten frames per pose and used the same reference alignment as on hardware.</p><p>The real comparison uses the ChArUco estimate. The simulation comparison uses known rendered poses for scoring only. These are separate optical tests without the moving arm or occlusion. We cannot attribute the entire gap to the tag detector.</p><p>The measured hardware series used pupil_apriltags. The OpenCV option repeats the comparison with the estimator used for control. Both evaluate the same physical 40 cm point after accounting for their axis conventions.</p><p><a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png" target="_blank" rel="noopener">Open the complete camera comparison ↗</a></p></template>
+<p class="take">The board adds uncertainty on hardware. Simulation uses the known pose for scoring.</p>
+<template><p>We rendered the tag and paper at the eight board-derived poses. The simulator included the calibrated camera, radial distortion, blur and image noise. We averaged ten frames per pose and used the same reference alignment as on hardware.</p><p>The real comparison uses the ChArUco estimate. The simulation comparison uses known rendered poses for scoring only. These are separate optical tests without the moving arm or occlusion. We cannot attribute the entire gap to the tag detector.</p><p>Rotation RMS was 0.31° real and 0.04° simulated with pupil_apriltags, and 0.30° real and 0.06° simulated with OpenCV. The measured hardware series used pupil_apriltags. The OpenCV rows use the estimator used for control. Both evaluate the same physical 40 cm point after accounting for their axis conventions.</p><p><a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png" target="_blank" rel="noopener">Open the complete camera comparison ↗</a></p></template>
 </section>
 <section id="setup" data-name="Seated simulation" data-title="Recreating the seated G1">
 <header><div class="kicker">MuJoCo · 18 Dec 2026 · Setup</div><h2>The G1 sits on the floor with its back upright</h2></header>
@@ -287,7 +291,7 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <p class="take"><b>Tag + known mount → guitar pose.</b> Joint encoders → fingertip positions. Ground truth stays in evaluation.</p>
 <template><p>The head camera sees the four corners of a square with a known side length. Their image positions let us estimate where the tag is and which way it faces. The bracket fixes the tag relative to every fret and string. Known tag-to-guitar geometry and camera mounting transform the pose into the robot frame. Encoder-based forward kinematics estimates where the hand is in that same frame.</p><p>The controller also has the score, clock, command history and fixed robot model. It reads delayed positions and velocities for seven left-arm and twenty left-hand joints. When partially visible, the tag can be fitted from visible edges. Stale tracking beyond 100 ms stops the run.</p><p>The simulator records exact poses and contact forces separately for scoring. Neither goes into the controller. Camera mounting and tag alignment use nominal values in this pair. Real mounting errors and flexibility still require measurement.</p></template>
 </section>
-<section id="policy" data-name="Left-hand policy" data-title="Free vs fixed guitar">
+<section id="policy" data-name="Mario · Left hand" data-title="Free vs fixed guitar">
 <header><div class="kicker">Mario · Left hand · ⅙ tempo · <span class="runInfo"></span></div><h2>Fixing the guitar improved on-beat presses</h2></header>
 <div class="twoStats">
 <div><div class="hero" id="freeHits"></div><p class="sub">Free on the lap</p></div>
@@ -298,7 +302,7 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <p class="take" id="after"></p>
 <template><p id="sample"></p><p>Each mark represents one required press, in score order. A hit means the designated finger met the simulated press criterion on the target string at the beat, with at least 2 N finger force and at least 1 N at the fret wire. Open strings are excluded. This metric alone does not rule out an extra contact.</p><p>Both runs use the same frozen Mario D4r checkpoint 12, initial pose, nominal calibration, renderer, score and 0.5 rad/s arm speed limit. Only the left arm and hand move. There is no picking or audio. Each condition ran once.</p><p id="audit"></p></template>
 </section>
-<section id="motion" data-name="Left-hand policy" data-title="Guitar motion and tracking">
+<section id="motion" data-name="Mario · Left hand" data-title="Guitar motion and tracking">
 <header><div class="kicker">MuJoCo · Free vs fixed · <span class="runInfo"></span></div><h2>The wrist stayed closer to its target with the fixture</h2></header>
 <div class="equal">
 <div><div class="hero accent" id="wristAfter"></div><p class="sub">Mean wrist error after 96 s · Fixed</p><p class="sub" id="wristFree"></p></div>
@@ -319,26 +323,8 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <p class="take" id="clipNote">Both miss fret 8. The fixed run recovers at <b>105 s</b>.</p>
 <template><p>Both clips show the same 15 seconds of score time, starting near 93.52 s. Their original clocks differ by 6 ms. Each clip shows the body, fingerboard, RGB stream and score. The fixture is an invisible constraint.</p><p>Both runs miss the presses at 96.0, 97.8 and 98.7 s. At 96.054 s in the fixed run the ring finger makes a brief contact on string 5 while aiming for string 6. The camera video runs at 20 fps. Force samples were recorded every 2 ms.</p><p>In the frame used to prepare the 96 s command, 96 ms before that beat, the fixed-run fingertip site was 7.79 mm off the target centerline. The camera contribution to its estimated lateral error was only 0.39 mm. This snapshot cannot identify the sole cause of the miss.</p></template>
 </section>
-<section id="why" data-name="Left-hand policy" data-title="Why did the guitar move?">
-<header><div class="kicker">Seated simulation · 95–96 s · Identical commands</div><h2>Left-hand contact moved the guitar during the shift</h2></header>
-<div class="twoStats">
-<div><div class="hero orange">68.5<small> mm</small></div><p class="sub">First fret movement · Normal contact</p></div>
-<div><div class="hero accent">0.05<small> mm</small></div><p class="sub">Left arm and hand contact disabled</p></div>
-</div>
-<p class="take">Right forearm support · <b>0 N</b> here · <b>8.0 N</b> median in the two-hand benchmark</p>
-<template><p>We restored the free-guitar simulation at 94.976 s and replayed one second of the saved commands. With contact, the first fret moved 68.48 mm and the guitar rotated 9.79°. Excluding only left-arm and hand contact with the instrument reduced this to 0.052 mm and 0.022°. The finger contacts included the fourth and fifth strings and the fret wires.</p><p>This isolates what drove the movement in that second. The two-hand benchmark had right-forearm support above or equal to 2 N for 93.6% of its nominal run. The seated left-hand run had no such support. We have yet to vary forearm support alone.</p><p>The two-hand DE14 evaluation physically moved the guitar for one second, then released it. The policy could see the simulated pose. The seated D4r policy estimates pose from RGB. Their checkpoints, tempos and setups also differ.</p><p>Applying the archived 50 ms hold criterion to the seated runs gave 16/105 free and 90/105 fixed. The totals happen to match the on-beat scores. The successful target sets differ.</p></template>
-</section>
-<section id="next" data-name="Next hardware test" data-title="Before playing on hardware">
-<header><div class="kicker">Next hardware test · Left arm and hand</div><h2>Can the fingertip line up with the string?</h2></header>
-<div class="equal">
-<div><div class="hero orange">121<small> N</small></div><p class="sub">Simulated off-target peak · 96.054 s</p><p class="fine">Fixed guitar · One 2 ms sample at the peak</p></div>
-<div class="steps"><p><b>01</b> Lift the arm without the guitar</p><p><b>02</b> Hover over known fret positions</p><p><b>03</b> Measure error across the strings</p></div>
-</div>
-<p class="take"><b>Goal · ±1–1.5 mm laterally.</b> Fingertip accuracy and contact force still need hardware tests.</p>
-<template><p>The simulator recorded a 121.28 N contact on the wrong string during the shift. This is a simulated peak. The model’s contact stiffness and timing can affect its magnitude. We have no corresponding hardware force measurement.</p><p id="force"></p><p>Start with the unloaded lift. Then verify the camera-to-robot transform, tag mount and hand kinematics before hovering over known string and fret locations. Use an independent measurement of signed lateral error. Check repeated approaches and guitar placement changes before attempting contact.</p></template>
-</section>
-<section id="mario-quarter" data-name="Separate policy · Both hands" data-title="Mario at ¼ speed with audio">
-<header><div class="kicker">Separate simulation · ¼ tempo · Both hands · DE14 ck36</div><h2>Mario with both hands and a free guitar</h2></header>
+<section id="mario-quarter" data-name="Mario · Both hands" data-title="Mario at ¼ speed with audio">
+<header><div class="kicker">Mario · ¼ tempo · Both hands · DE14 ck36</div><h2>Mario with both hands and a free guitar</h2></header>
 <div class="body"><div class="stats">
 <div class="stat"><div class="hero blue">130<small> / 136</small></div><p>Notes at the correct pitch</p></div>
 <div class="stat"><div class="hero">136<small> / 136</small></div><p>Clean right-hand picks</p></div>
@@ -359,11 +345,9 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <p>DE14 checkpoint 36 uses positions 1, 3 and 6, frets 0–8, strings 3–6. This is one continuous 165.8 s performance with no resets and no selection among multiple attempts. The audio comes from simulated contacts. Its score uses a different task and evaluation from the seated, camera-driven left-hand test.</p>
 <p>C203 scored 112/136 pitches within ±50 ms and 130/136 within ±120 ms. The last 88 notes were correct. Open strings scored 31/31, middle finger 22/22, ring 28/29, index 41/44 and pinky 8/10. No neighboring string was picked. Median pick timing was −10 ms.</p><p><a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">Open the archived release ↗</a></p></template>
 </section>
-<section id="stress" data-name="Separate policy · Both hands" data-title="Seven simulated conditions at ¼ speed">
+<section id="stress" data-name="Mario · Both hands" data-title="Seven simulated conditions at ¼ speed">
 <header><div class="kicker">¼ tempo · Both hands · Free guitar · Simulation</div><h2>Fretting averaged 98 of 105 holds across offsets</h2></header>
-<div class="tabs" role="group" aria-label="Stress condition filter">
-<button aria-pressed="true" data-stress="all">All 7</button><button aria-pressed="false" data-stress="offset">±10 mm</button><button aria-pressed="false" data-stress="hw">Limits &amp; delay</button>
-</div>
+
 <div class="stress-tbl-wrap">
       <table class="stress-tbl" id="mario-stress-table" aria-label="7-condition stress test results">
         <thead>
@@ -435,8 +419,26 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
         </tbody>
       </table>
     </div>
-<p class="take">With soft limits and 30 ms delay, the left hand held <b>97/105</b> targets.</p>
+<p class="take">The test changed the <b>starting position</b>. The policy saw the simulated guitar pose.</p>
 <template><p>The offset mean includes the nominal condition and initial offsets of ±5 and ±10 mm. The test moved the physical guitar model for one second and released it. The policy received pose from the simulator. A separate pose-bias option was off in all seven conditions. Robustness to an inaccurate camera estimate remains untested here.</p><p>A hold requires at least 50 consecutive ms of qualifying finger and fret contact in its scoring window. The seated test scores the prescribed finger on the beat. Each row gives left-hand holds, clean right-hand picks and the synchronized subset, peak guitar displacement and rotation, and pitch from simulated C203 audio when available. A dash indicates a missing pitch evaluation. Under limits and delay, the fret-wire criterion counted 130 correct notes while audio counted 119.</p><p><a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">Open the archived release ↗</a></p></template>
+</section>
+<section id="why" data-name="Mario · Left hand" data-title="Why did the guitar move?">
+<header><div class="kicker">Why the results differ · Seated replay · 95–96 s</div><h2>What pushed the guitar during the shift?</h2></header>
+<div class="twoStats">
+<div><div class="hero orange">68.5<small> mm</small></div><p class="sub">First fret movement · Normal contact</p></div>
+<div><div class="hero accent">0.05<small> mm</small></div><p class="sub">Left arm and hand contact disabled</p></div>
+</div>
+<p class="take">Right forearm support · <b>0 N</b> here · <b>8.0 N</b> median in the two-hand benchmark</p>
+<template><p>We restored the free-guitar simulation at 94.976 s and replayed one second of the saved commands. With contact, the first fret moved 68.48 mm and the guitar rotated 9.79°. Excluding only left-arm and hand contact with the instrument reduced this to 0.052 mm and 0.022°. The finger contacts included the fourth and fifth strings and the fret wires.</p><p>This isolates what drove the movement in that second. The two-hand benchmark had right-forearm support above or equal to 2 N for 93.6% of its nominal run. The seated left-hand run had no such support. We have yet to vary forearm support alone.</p><p>In each offset trial, the two-hand DE14 evaluation moved the guitar for one second, then released it. The policy could see the simulated pose. The seated D4r policy estimates pose from RGB. In the free run its first-fret vision error at image capture averaged 0.57 mm. The wrist error grew to 53.5 mm on average after the shift. Their checkpoints, tempos and setups also differ.</p><p>Applying the archived 50 ms hold criterion to the seated runs gave 16/105 free and 90/105 fixed. The totals happen to match the on-beat scores. The successful target sets differ.</p></template>
+</section>
+<section id="next" data-name="Next hardware test" data-title="Before playing on hardware">
+<header><div class="kicker">Next hardware test · Left arm and hand</div><h2>Can the fingertip line up with the string?</h2></header>
+<div class="equal">
+<div><div class="hero orange">121<small> N</small></div><p class="sub">Simulated off-target peak · 96.054 s</p><p class="fine">Fixed guitar · One 2 ms sample at the peak</p></div>
+<div class="steps"><p><b>01</b> Lift the arm without the guitar</p><p><b>02</b> Hover over known fret positions</p><p><b>03</b> Measure error across the strings</p></div>
+</div>
+<p class="take"><b>Goal · ±1–1.5 mm laterally.</b> Fingertip accuracy and contact force still need hardware tests.</p>
+<template><p>The simulator recorded a 121.28 N contact on the wrong string during the shift. This is a simulated peak. The model’s contact stiffness and timing can affect its magnitude. We have no corresponding hardware force measurement.</p><p id="force"></p><p>Start with the unloaded lift. Then verify the camera-to-robot transform, tag mount and hand kinematics before hovering over known string and fret locations. Use an independent measurement of signed lateral error. Check repeated approaches and guitar placement changes before attempting contact.</p></template>
 </section>
 </main>
 <footer><div id="progress"></div><span id="count">01 / 17</span><span id="section">Hardware</span><button class="back push" id="prev">← Back</button><button class="next" id="nextBtn">Next →</button></footer>
@@ -463,7 +465,7 @@ const ey=t=>267-t*76, mx=i=>61+584*i/(d.trace.length-1), my=t=>34-t*6.55;
 let bars=grid([0,1,2,3],ey,'<text x="17" y="16" font-size="19">mm</text>'), moves=[];
 for(let i=0;i<7;i++){
  const x=103+83*i,t=result.center_mm.values[i],p=result.proxy_mm.values[i];
- [[t,-25,'#ae411b'],[p,2,'#11629c']].forEach(([h,dx,c])=>bars+='<rect x="'+(x+dx)+'" y="'+ey(h)+'" width="23" height="'+(h*76)+'" rx="2" fill="'+c+'"><title>Move '+(i+1)+' · '+nf(h)+' mm</title></rect>');
+ [[t,-25,'#ae411b'],[p,2,'#11629c']].forEach(([h,dx,c])=>bars+='<rect x="'+(x+dx)+'" y="'+ey(h)+'" width="23" height="'+(h*76)+'" rx="2" fill="'+c+'"><title>Dexterous Guitar · Dec 18 Update</title></rect>');
  bars+='<text x="'+x+'" y="294" text-anchor="middle">'+(i+1)+'</text>';
  moves.push([i+1,nf(t)+' mm',nf(p)+' mm']);
 }
@@ -473,20 +475,21 @@ note('#precision','#perMove','<table><thead><tr><th>Move</th><th>Center</th><th>
 let trace=grid([0,-10,-20,-30],my,'')+'<polyline points="'+d.trace.map((v,i)=>nf(mx(i))+','+nf(my(v))).join(' ')+'" stroke="#ae411b" fill="none" stroke-linejoin="round" stroke-width="3"/>';
 for(let s=0;s<=10;s+=2)trace+='<text x="'+(61+58.4*s)+'" y="290" text-anchor="middle">'+s+'</text>';
 $('#motionPlot').innerHTML=svg('A handheld tag moved through 32.4 mm in depth over ten seconds.',trace+'<text x="353" y="327" text-anchor="middle">Time (s)</text>');
-let mode='pupil',pose=0;
+let pose=0;
 function refreshVision(){
- const m=d.vision[mode], which=(side,k)=>nf(m[side][k].rms)+(k==='angle_deg'?'°':' mm');
- $('#visionTable').innerHTML=rows([['Tag center','center_mm'],['Rotation','angle_deg'],['40 cm point','proxy_mm']].map(([name,k])=>[name,which('real',k),which('sim',k)]));
+ const m=d.vision.pupil;
+ const detail=(key,metric)=>[d.vision[key].real,d.vision[key].sim].map(r=>nf(r[metric].rms)+(metric==='angle_deg'?'°':' mm'));
+ $('#visionTable').innerHTML=rows([['Tag · pupil',...detail('pupil','center_mm')],['40 cm · pupil',...detail('pupil','proxy_mm')],['Tag · OpenCV',...detail('opencv','center_mm')],['40 cm · OpenCV',...detail('opencv','proxy_mm')]]);
  $('#pair').style.setProperty('--y',100*pose/7+'%');
- set('#poseText',pose?'Move '+pose+' · '+nf(d.shift[pose-1],1)+' mm / '+nf(d.tilt[pose-1],1)+'° · Real center error '+nf(m.real.center_mm.values[pose-1])+' mm':'Reference pose · 24.7 cm from the camera');
- all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ set('#poseText',pose?'Move '+pose+' · '+nf(d.shift[pose-1],1)+' mm / '+nf(d.tilt[pose-1],1)+'° · pupil center error '+nf(m.real.center_mm.values[pose-1])+' mm':'Reference pose · 24.7 cm from the camera');
+
  all('#poses button').forEach((b,i)=>b.setAttribute('aria-pressed',pose===i));
 }
 for(let i=0;i<8;i++){
  let b=document.createElement('button');b.textContent=i||'Ref';b.ariaLabel=i?'Movement '+i:'Reference pose';
  b.onclick=()=>{pose=i;refreshVision()};$('#poses').append(b);
 }
-all('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;refreshVision()});refreshVision();
+refreshVision();
 all('.runInfo').forEach(el=>el.textContent=d.full?'Full score · 248.7 s':'First 171 of 248.7 s');
 for(let name of ['free','fixed']){
  const r=d.run[name];
@@ -541,7 +544,7 @@ function go(i,write=true){
  const slide=slides[i];
  slides.forEach(s=>s.classList.toggle('active',s===slide));
  $('#talk').scrollTop=0;$('#talk').scrollLeft=0;
- document.documentElement.style.setProperty('--accent',i<6?'var(--a)':i===6||i>=15?'var(--b)':'var(--teal)');
+ document.documentElement.style.setProperty('--accent',i<6?'var(--a)':i===6||i===13||i===14?'var(--b)':'var(--teal)');
  $('#progress').style.width=(i+1)/slides.length*100+'%';
  set('#section',slide.dataset.name);set('#count',count(i+1)+' / '+slides.length);
  $('#prev').disabled=i===0;set('#nextBtn',i===slides.length-1?'Restart ↺':'Next →');
@@ -577,7 +580,7 @@ document.addEventListener('keydown',e=>{
 let finger=null;
 $('#talk').addEventListener('touchstart',e=>{finger=e.touches.length===1&&!e.target.closest('button,a,video,input')?e.touches[0]:null},{passive:true});
 $('#talk').addEventListener('touchend',e=>{if(!finger||!e.changedTouches.length)return;let t=e.changedTouches[0],dx=t.clientX-finger.clientX,dy=t.clientY-finger.clientY;finger=null;if(Math.abs(dx)>55&&Math.abs(dx)>1.6*Math.abs(dy))go(pos+(dx<0?1:-1))},{passive:true});
-/* Mario 1/4x interactive chapter jump + stress-table filter */
+/* Mario 1/4x chapter navigation */
 const vid=$('#mario-video');
 const chapBtns=all('#mario-chapters button');
 chapBtns.forEach(b=>b.onclick=()=>{
@@ -593,13 +596,5 @@ if(vid){
     chapBtns.forEach(x=>x.setAttribute('aria-pressed',x===active));
   });
 }
-all('[data-stress]').forEach(b=>b.onclick=()=>{
-  const f=b.dataset.stress;
-  all('[data-stress]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  all('#mario-stress-table tbody tr').forEach(tr=>{
-    const grps=(tr.dataset.grp||'').split(' ');
-    tr.style.display=(f==='all'||grps.includes(f))?'':'none';
-  });
-});
 </script>
 </body></html>
