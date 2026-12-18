@@ -173,17 +173,16 @@ footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display
 <!-- ===================== MARIO 1/4x END-TO-END RL POLICY ===================== -->
 <section id="mario-quarter" class="section-break" aria-label="Super Mario Bros. 1/4-speed end-to-end RL policy">
 <header>
-<p class="meta">December 18, 2026 &nbsp; · &nbsp; End-to-end RL policy &nbsp; / &nbsp; 1/4× speed · Free guitar + Wuji hand sysid</p>
-<h1>Super Mario Bros. at 1/4× speed</h1>
-<p class="lead">One bimanual RL policy trained from scratch plays <strong>all 136 notes continuously over 165.8 s (zero resets)</strong> on a free guitar with hardware Wuji hand dynamics. It achieves <strong>130 / 136 (95.6%)</strong> exact-pitch physics audio, <strong>136 / 136 (100%)</strong> clean picking, and <strong>98.0 / 105 (93.3%)</strong> fretting across <strong>±10 mm</strong> guitar offsets — more than <strong>5× the measured AprilTag error</strong> above.</p>
+<p class="meta">1/4× speed &nbsp; · &nbsp; Free guitar + Wuji hand sysid &nbsp; / &nbsp; End-to-end RL policy</p>
+<h1>Super Mario Bros. (1/4× speed)</h1>
+<p class="lead">One RL policy plays all <strong>136 notes continuously (165.8 s, 0 resets)</strong> — <strong>130 / 136 (95.6%)</strong> exact pitch, <strong>136 / 136</strong> clean picks, and <strong>98.0 / 105 (93.3%)</strong> fretting across <strong>±10 mm</strong> guitar offsets.</p>
 </header>
 
 <section class="panel">
   <div class="line top">
-    <h2>Continuous 4-view real-physics rollout (165.8 s · 0 resets)</h2>
-    <span class="pill-tag"><i></i>Actual physics-synthesized audio (C203)</span>
+    <h2>Full continuous rollout (165.8 s · 0 resets)</h2>
+    <span class="pill-tag"><i></i>Actual physics audio (C203)</span>
   </div>
-  <p class="note">Free guitar resting on lap + hardware hand actuator sysid (<code>handsysid_wh2_1116.json</code>, 10 kHz MuJoCo). Audio is generated strictly from simulated string, fret-wire, and pick contact forces — no backing track.</p>
 
   <div class="video-wrap">
     <video id="mario-video" controls playsinline preload="metadata" poster="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_poster.jpg">
@@ -194,125 +193,115 @@ footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display
 
   <div class="chapters" id="mario-chapters" role="group" aria-label="Jump to song section">
     <button aria-pressed="true" data-seek="0"><span>0:00</span>Intro</button>
-    <button aria-pressed="false" data-seek="10.5"><span>0:10</span>Theme A · Pos 1→3</button>
-    <button aria-pressed="false" data-seek="55.6"><span>0:55</span>Final 88/88 Clean Streak</button>
-    <button aria-pressed="false" data-seek="102.0"><span>1:42</span>High Fret 8 (Pos 6)</button>
-    <button aria-pressed="false" data-seek="125.5"><span>2:05</span>Bridge C &amp; Outro</button>
+    <button aria-pressed="false" data-seek="10.5"><span>0:10</span>Theme A</button>
+    <button aria-pressed="false" data-seek="55.6"><span>0:55</span>88/88 Clean Streak</button>
+    <button aria-pressed="false" data-seek="102.0"><span>1:42</span>Fret 8 (Pos 6)</button>
+    <button aria-pressed="false" data-seek="125.5"><span>2:05</span>Outro</button>
   </div>
   <div class="caption" style="margin-top:8px">
-    <span>DE14 ck36 · 3 neck positions (Pos 1 / 3 / 6), Frets 0–8, Strings S3–S6, all 4 fretting fingers (I / M / R / P)</span>
+    <span>DE14 ck36 · Pos 1 / 3 / 6 · Frets 0–8 · S3–S6 · 10 kHz contact-driven audio</span>
     <a href="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_full166s_actual_audio.mp4" download="Mario-1quarter-DE14-ck36-actual-audio.mp4">Download MP4 (23 MB)</a>
   </div>
 
   <div class="kpis" aria-label="Key performance metrics">
     <div class="kpi">
       <div class="val">130 / 136 <small class="ok">95.6%</small></div>
-      <div class="lbl">Exact-pitch physics audio</div>
-      <div class="sub">C203 release F1 ±120 ms (112/136 within ±50 ms); final 88 consecutive notes = 100%</div>
+      <div class="lbl">Exact pitch (C203)</div>
+      <div class="sub">Final 88 / 88 notes = 100%</div>
     </div>
     <div class="kpi">
       <div class="val">136 / 136 <small class="ok">100%</small></div>
-      <div class="lbl">Clean right-hand picking</div>
-      <div class="sub">0 neighbor-string hits across all 952 plucks in 7-condition stress test; median timing −10 ms</div>
+      <div class="lbl">Clean right picks</div>
+      <div class="sub">0 neighbor hits · −10 ms median</div>
     </div>
     <div class="kpi">
       <div class="val">98.0 / 105 <small>93.3%</small></div>
-      <div class="lbl">Left holds across ±10 mm</div>
-      <div class="sub">5-pass mean over 0 / ±5 / ±10 mm lateral guitar shifts (95.0/105 strict; up to 101/105 at −5 mm)</div>
+      <div class="lbl">Left holds (±10 mm)</div>
+      <div class="sub">&gt;5× AprilTag RMS (1.77 mm)</div>
     </div>
     <div class="kpi">
       <div class="val">97 / 105 <small>92.4%</small></div>
-      <div class="lbl">Soft limits + 30 ms latency</div>
-      <div class="sub">Zero left-hand drop with vendor Wuji joint clipping + 30 ms delay; max guitar disp 11.2 mm</div>
+      <div class="lbl">Soft limits + 30 ms</div>
+      <div class="sub">11.2 mm max guitar disp</div>
     </div>
   </div>
 
   <div class="lower">
     <div class="line top">
-      <h2>7-condition real-robot stress test (free guitar · 165.8 s continuous)</h2>
+      <h2>7-condition stress test</h2>
       <div class="tabs" role="group" aria-label="Stress condition filter">
         <button aria-pressed="true" data-stress="all">All 7</button>
-        <button aria-pressed="false" data-stress="offset">±10 mm offset ruler</button>
-        <button aria-pressed="false" data-stress="hw">Hardware limits &amp; latency</button>
+        <button aria-pressed="false" data-stress="offset">±10 mm</button>
+        <button aria-pressed="false" data-stress="hw">Hardware</button>
       </div>
     </div>
-    <p class="note">Every row is one uninterrupted 3,316-tick (165.8 s) free-guitar rollout from <code>t = 0</code> with 0 resets and hardware hand dynamics. Zero worlds froze; all 952 / 952 picks hit cleanly with 0 neighbor hits.</p>
     <div class="stress-tbl-wrap">
       <table class="stress-tbl" id="mario-stress-table" aria-label="7-condition stress test results">
         <thead>
           <tr>
             <th>Condition</th>
-            <th>Left holds (≥50 ms)</th>
-            <th>Strict holds</th>
-            <th>Right clean / synced</th>
-            <th>Guitar max disp / rot</th>
-            <th>C203 exact pitch (±120 ms)</th>
+            <th>Left holds</th>
+            <th>Right clean / sync</th>
+            <th>Guitar max disp</th>
+            <th>C203 pitch</th>
           </tr>
         </thead>
         <tbody>
           <tr data-grp="offset hw">
             <th>Nominal (0 mm)</th>
             <td class="strong-sim">97 / 105 (92.4%)</td>
-            <td>94 / 105</td>
-            <td>136 / 136 · 131 synced</td>
-            <td>11.35 mm · 1.45°</td>
+            <td>136 / 136 · 131</td>
+            <td>11.4 mm · 1.5°</td>
             <td class="strong-ok">130 / 136 (95.6%)</td>
           </tr>
           <tr data-grp="offset">
-            <th>Lateral offset +5 mm</th>
+            <th>Offset +5 mm</th>
             <td class="strong-sim">98 / 105 (93.3%)</td>
-            <td>93 / 105</td>
-            <td>136 / 136 · 130 synced</td>
-            <td>10.85 mm · 1.51°</td>
+            <td>136 / 136 · 130</td>
+            <td>10.9 mm · 1.5°</td>
             <td class="mut">—</td>
           </tr>
           <tr data-grp="offset">
-            <th>Lateral offset −5 mm</th>
+            <th>Offset −5 mm</th>
             <td class="strong-ok">101 / 105 (96.2%)</td>
-            <td>100 / 105</td>
-            <td>136 / 136 · 129 synced</td>
-            <td>15.82 mm · 2.05°</td>
+            <td>136 / 136 · 129</td>
+            <td>15.8 mm · 2.1°</td>
             <td class="mut">—</td>
           </tr>
           <tr data-grp="offset">
-            <th>Lateral offset +10 mm</th>
+            <th>Offset +10 mm</th>
             <td class="strong-sim">98 / 105 (93.3%)</td>
-            <td>95 / 105</td>
-            <td>136 / 136 · 132 synced</td>
-            <td>10.14 mm · 1.56°</td>
+            <td>136 / 136 · 132</td>
+            <td>10.1 mm · 1.6°</td>
             <td class="mut">—</td>
           </tr>
           <tr data-grp="offset">
-            <th>Lateral offset −10 mm</th>
+            <th>Offset −10 mm</th>
             <td class="strong-sim">96 / 105 (91.4%)</td>
-            <td>93 / 105</td>
-            <td>136 / 136 · 126 synced</td>
-            <td>15.40 mm · 1.66°</td>
+            <td>136 / 136 · 126</td>
+            <td>15.4 mm · 1.7°</td>
             <td class="mut">—</td>
           </tr>
           <tr data-grp="offset" class="hl">
-            <th>5-pass ±10 mm mean <span class="badge-mini blue">5.6× AprilTag RMS</span></th>
+            <th>±10 mm mean <span class="badge-mini blue">5.6× AprilTag</span></th>
             <td class="strong-sim">98.0 / 105 (93.3%)</td>
-            <td>95.0 / 105</td>
-            <td>136 / 136 · 129.6 synced</td>
-            <td>15.82 mm max</td>
-            <td class="mut">Zero drop at ±1 cm</td>
+            <td>136 / 136 · 129.6</td>
+            <td>15.8 mm max</td>
+            <td class="mut">No drop at ±1 cm</td>
           </tr>
           <tr data-grp="hw">
-            <th>Wuji vendor guardrail (<code>hsclip</code>)</th>
+            <th>Wuji soft limits</th>
             <td class="strong-ok">98 / 105 (93.3%)</td>
-            <td>95 / 105</td>
-            <td>136 / 136 · 130 synced</td>
-            <td>11.34 mm · 1.46°</td>
+            <td>136 / 136 · 130</td>
+            <td>11.3 mm · 1.5°</td>
             <td class="strong-ok">127 / 136 (93.4%)</td>
           </tr>
           <tr data-grp="hw" class="hl">
-            <th>Guardrail + 30 ms delay (<code>hsclipd30</code>) <span class="badge-mini">Sim-to-real</span></th>
+            <th>Limits + 30 ms delay <span class="badge-mini">Sim2Real</span></th>
             <td class="strong-sim">97 / 105 (92.4%)</td>
-            <td>91 / 105</td>
-            <td>136 / 136 · 128 synced</td>
-            <td>11.21 mm · 1.49°</td>
-            <td>119 / 136 (87.5% · 130 wire)</td>
+            <td>136 / 136 · 128</td>
+            <td>11.2 mm · 1.5°</td>
+            <td>119 / 136 (130 wire)</td>
           </tr>
         </tbody>
       </table>
@@ -320,25 +309,10 @@ footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display
   </div>
 </section>
 
-<section class="reading" aria-label="How Mario 1/4x connects to AprilTag and hardware deployment">
-  <div>
-    <h2>Bridge to AprilTag tracking</h2>
-    <p>RealSense AprilTag error is <strong>1.77 mm RMS</strong> at 40 cm. Because this policy trains under ±8 mm guitar perturbations and random pushes, it holds <strong>98.0 / 105 (93.3%)</strong> fretted notes across <strong>±10 mm</strong> lateral guitar shifts without recalibration.</p>
-  </div>
-  <div>
-    <h2>True contact-driven audio</h2>
-    <p>Every note heard in the video comes directly from MuJoCo 10 kHz contact physics (C203): <strong>31 / 31</strong> open strings, <strong>22 / 22</strong> middle-finger notes, <strong>28 / 29</strong> ring, <strong>41 / 44</strong> index, and <strong>88 / 88 (100%)</strong> consecutive exact pitches over the final 110 seconds.</p>
-  </div>
-  <div>
-    <h2>Hardware guardrails &amp; latency</h2>
-    <p>Enforcing Wuji vendor joint soft limits (<code>hsclip</code>) actually reaches <strong>98 / 105</strong> holds and <strong>127 / 136</strong> exact pitches. Adding <strong>30 ms</strong> unmodeled action delay preserves <strong>97 / 105</strong> holds and <strong>136 / 136</strong> clean picks (wire-only pitch stays 130 / 136).</p>
-  </div>
-</section>
-
-<details><summary>Training recipe, evaluation protocol and milestone archive</summary>
-<p><strong>Policy &amp; training:</strong> Trained completely from scratch using the v19 multi-head PPO recipe (<code>DE14</code>, Slurm job <code>19052540</code>) on 4 × RTX PRO 6000 GPUs for 36 updates (4,096 worlds/update, 12.4 h walltime including in-job whole-piece evaluation). The piece spans 165.8 s (3,316 ticks @ 20 Hz, 1/4× tempo) across Positions 1, 3, and 6 (Frets 0–8, Strings S3–S6) with phase-aligned right-hand plucking and zero reference kinematic/slew/penetration violations.</p>
-<p><strong>Evaluation &amp; stress test:</strong> Whole-piece <code>K = 1</code> evaluation runs continuously from <code>t = 0</code> to <code>165.8 s</code> with an unanchored free guitar on the G1 lap and hardware Wuji actuator sysid (<code>handsysid_wh2_1116.json</code>, <code>dt = 1e-4 s</code>). The 7-condition stress test (job <code>19089982</code>) evaluates 0 / ±5 / ±10 mm initial lateral guitar offsets (1.0 s hold then released free), vendor Wuji soft-limit clipping (<code>hsclip</code>), and clipping plus 30 ms action latency (<code>hsclipd30</code>).</p>
-<p><strong>Archive:</strong> Full weights, bundle, logs, and original 56 MB video are archived in GitHub release <a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17 ↗</a>.</p>
+<details style="margin-top:22px"><summary>Setup &amp; archive</summary>
+<p><strong>Training:</strong> From scratch, 36 PPO updates (4,096 worlds/update, 4×RTX PRO 6000), free guitar + <code>handsysid_wh2_1116.json</code>, 10 kHz MuJoCo.</p>
+<p><strong>Eval:</strong> Continuous 165.8 s (<code>K = 1</code>, 0 resets). C203 audio synthesized purely from simulated contact forces (112/136 ±50 ms, 130/136 ±120 ms; 31/31 open, 22/22 M, 28/29 R, 41/44 I, 8/10 P).</p>
+<p><strong>Release:</strong> <a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17 ↗</a></p>
 </details>
 </section>
 
