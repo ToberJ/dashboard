@@ -1,248 +1,368 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AprilTag tracking &amp; Mario 1/4× · Dexterous Guitar</title>
-<meta name="description" content="G1 RealSense AprilTag tracking vs. MuJoCo simulation alongside our 1/4-speed Super Mario Bros. end-to-end free-guitar RL policy (130/136 exact pitch, 98.0/105 holds across ±10 mm guitar offsets).">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="../assets/guitar-hub/apriltag-1218/views.jpg">
+<title>G1 guitar · AprilTag, seated left-hand control and Mario at ¼ speed</title>
+<meta name="description" content="RealSense measurements from December 17, followed by the seated MuJoCo setup and a left-hand Mario policy comparison.">
 <style>
-:root{--ink:#102a40;--mut:#486070;--real:#aa411b;--sim:#10639d;--ok:#156f49;--rule:#d4dfe4;--soft:#eff4f6;--paper:#fff}
+:root{--bg:#f8faf9;--ink:#102a3d;--mut:#485f6c;--rule:#d5dfe2;--a:#ae411b;--b:#11629c;--teal:#006c5c;--paper:white;--accent:var(--a);--small:clamp(14px,1.22vw,20px)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:#f6f8f9;color:var(--ink);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1170px;margin:auto;padding:22px 32px 64px}
-nav,.line,.labels,.picker,.caption{display:flex;align-items:center;justify-content:space-between;gap:12px}
-nav{border-bottom:1px solid var(--rule);padding-bottom:16px;color:var(--mut);font-size:14px;flex-wrap:wrap}
-.nav-links{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-a{color:var(--sim);text-underline-offset:3px;text-decoration-thickness:1px}
-a:hover{color:var(--real)}
-nav a{text-decoration:none;font-weight:600}
-nav span{margin:0 9px;color:#94a3aa}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;line-height:1.36}
+button,a,input{font:inherit;color:inherit;touch-action:manipulation}
+button,a{cursor:pointer}button{background:none;border:0;padding:0}a{text-underline-offset:4px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #c88517;outline-offset:4px}
+button:disabled{opacity:.36;cursor:default}
+button:hover:not(:disabled),a:hover{color:var(--b)}
+[hidden]{display:none!important}
 h1,h2,h3,p,figure{margin:0}
-h1{font-size:clamp(32px,4.1vw,52px);letter-spacing:-.045em;line-height:1.11;margin:12px 0}
-h2{font-size:23px;line-height:1.25;letter-spacing:-.025em}
-header{margin:27px 0 26px}
-.meta,.eyebrow{color:var(--mut);text-transform:uppercase;letter-spacing:.095em;font-size:12px;font-weight:700}
-.lead{font-size:clamp(17px,1.65vw,20px);line-height:1.5;color:var(--mut);max-width:995px}
-b,strong{color:var(--ink)}
-.real{color:var(--real)}
-.sim{color:var(--sim)}
-.ok{color:var(--ok)}
-.panel{border-radius:15px;background:var(--paper);border:1px solid var(--rule);padding:26px 28px}
-.grid{display:grid;grid-template-columns:1.08fr 1fr;gap:34px;align-items:start}
-.tabs{display:inline-flex;gap:1px;background:var(--soft);border-radius:8px;padding:3px}
-button{appearance:none;cursor:pointer;font:inherit;color:inherit;border:0;background:none;touch-action:manipulation}
-.tabs button{font-size:13px;font-weight:600;padding:6px 11px;border-radius:6px}
+#frame{max-width:1720px;margin:auto;display:grid;height:100vh;height:100dvh;grid-template-rows:auto minmax(0,1fr) auto}
+nav,footer,.line,.tabs,.legend,.actions,.ctrl{display:flex;align-items:center;gap:clamp(10px,1.35vw,22px)}
+nav,footer{padding:0 4.4%;font-size:clamp(13px,1.1vw,17px);font-weight:600}
+nav{height:clamp(48px,7.7vh,78px);border-bottom:1px solid var(--rule)}
+nav a{text-decoration:none}nav .crumb{color:var(--mut);border-left:1px solid var(--rule);padding-left:1.4em;font-weight:400}
+.push{margin-left:auto}.shell{display:inline-flex;gap:8px;align-items:center}
+footer{height:clamp(54px,8.5vh,84px);background:var(--bg);border-top:1px solid var(--rule);position:relative}
+#progress{position:absolute;top:-2px;left:0;height:3px;background:var(--accent);transition:width .16s ease}
+#count{letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#section{font-weight:400;color:var(--mut)}
+.back,.next,.pill{border:1px solid #bdcdd4;padding:.53em 1.05em;border-radius:99px;white-space:nowrap}
+.next,.primary{background:var(--ink);border-color:var(--ink);color:white}
+.next:hover:not(:disabled),.primary:hover{color:white;background:#24566e}
+main{min-height:0;overflow:auto;scrollbar-width:thin}
+section{min-height:100%;padding:clamp(16px,3vh,40px) 4.4%;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.4vh,30px)}
+section:not(.active){display:none}
+.kicker{font-size:clamp(12px,1.05vw,17px);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.52em}
+h1,h2{font-weight:670;font-size:clamp(34px,min(4.05vw,6.65vh),76px);line-height:1.085;letter-spacing:-.044em;text-wrap:balance}
+.body{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);align-items:center;gap:4.2%}
+.equal,.media,.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.3%;align-items:center}
+.media{align-items:start}
+.hero{font-size:clamp(51px,min(6.9vw,11vh),126px);font-weight:675;letter-spacing:-.065em;line-height:1.06}
+.hero small{font-size:.49em;letter-spacing:-.025em;font-weight:550}
+.stat+.stat{border-top:1px solid var(--rule);padding-top:clamp(14px,2.3vh,32px);margin-top:clamp(14px,2.3vh,32px)}
+.stat p,.sub{font-size:clamp(17px,min(1.78vw,2.85vh),31px);color:var(--mut);margin-top:.3em;line-height:1.3}
+.media img,.realpic{display:block;width:100%;height:auto;max-height:49vh;object-fit:contain;border-radius:8px}
+.media img{max-height:52vh}
+figcaption,.fine,.legend{font-size:var(--small);color:var(--mut)}
+figcaption{margin-top:.58em}
+.take{font-size:clamp(17px,min(1.82vw,2.95vh),32px);line-height:1.32;border-top:1px solid var(--rule);padding-top:.7em}
+.take b,.accent{color:var(--accent)}
+.orange{color:var(--a)}.blue{color:var(--b)}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-size:clamp(17px,min(1.8vw,3vh),32px)}
+td,th{padding:.55em .4em;border-bottom:1px solid var(--rule);text-align:right}
+td{font-weight:650;white-space:nowrap}th{font-size:.87em;color:var(--mut);font-weight:500}
+th:first-child{text-align:left;padding-left:0}td:last-child{padding-right:0}thead th:last-child{padding-right:0}
+tr:last-child>*{border-bottom:0}
+td:last-child{color:var(--b)}
+.tabs{background:#e5edf0;border-radius:9px;gap:2px;padding:4px;width:max-content;font-size:clamp(13px,1.1vw,18px)}
+.tabs button{border-radius:6px;padding:6px 12px;font-weight:600}
 .tabs button[aria-pressed=true]{background:var(--ink);color:white}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #db8810;outline-offset:3px}
-.note{font-size:14px;color:var(--mut);margin-top:9px}
-table{width:100%;border-collapse:collapse;text-align:right;margin-top:18px;font-size:16px}
-th,td{border-top:1px solid var(--rule);padding:13px 10px}
-thead th{font-weight:650;font-size:14px;border-top:0;padding-bottom:9px}
-th:first-child,td:first-child{text-align:left}
-tbody th{font-weight:500}
-#apriltag-table td{font-size:19px;font-weight:650;white-space:nowrap}
-#apriltag-table tbody td:nth-child(2){color:var(--real)}
-#apriltag-table tbody td:last-child{color:var(--sim)}
-#apriltag-table tbody tr:last-child{background:var(--soft)}
-#apriltag-table tbody tr:last-child th{font-weight:650}
-.explain{font-size:15px;line-height:1.5;color:var(--mut);margin:15px 1px 0}
-.labels,.pair{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.labels{font-size:14px;font-weight:650;margin:3px 0 10px}
-.pair div{aspect-ratio:1;background-image:url(../assets/guitar-hub/apriltag-1218/views.jpg);background-size:200% 800%;background-repeat:no-repeat;background-position:0 var(--y,0%);border-radius:7px;box-shadow:0 0 0 1px #102a4010 inset}
+.pair div{aspect-ratio:1;background-image:url(../assets/guitar-hub/apriltag-1218/views.jpg);background-size:200% 800%;background-repeat:no-repeat;background-position:0 var(--y,0%);border-radius:8px;box-shadow:0 0 0 1px #102a4010 inset}
 .pair div+div{background-position-x:100%}
-.picker{margin:12px 0 5px;gap:5px}
-.picker button{min-width:0;flex:1;background:var(--soft);border-radius:6px;font-size:14px;font-weight:600;padding:7px 1px}
-.picker button:first-child{flex:1.6}
-.picker button[aria-pressed=true]{background:var(--ink);color:white}
-.picker button:hover:not([aria-pressed=true]){background:#dce6eb}
-.caption{color:var(--mut);font-size:13px}
-.lower{border-top:1px solid var(--rule);padding-top:22px;margin-top:25px}
-.key{display:flex;gap:19px;font-size:14px;font-weight:600}
-.key span:before{content:"";display:inline-block;width:10px;height:10px;background:currentColor;margin-right:6px}
-.chart{position:relative;margin:25px 0 8px 29px;height:205px}
-.tick{position:absolute;left:0;right:0;border-bottom:1px solid #dbe4e9;color:var(--mut);font-size:13px;pointer-events:none}
-.tick span{position:absolute;left:-30px;top:-10px;text-align:right;width:20px}
-.bars{display:flex;position:absolute;inset:0;gap:4px}
-.group{height:100%;position:relative;flex:1;display:flex;align-items:end;justify-content:center;gap:7%;padding:0;min-width:0}
-.group[aria-pressed=true],.group:hover{background:rgba(80,118,142,.075)}
-.bar{position:relative;display:block;width:25%;max-width:43px;border-radius:3px 3px 0 0;background:currentColor}
-.bar b{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:inherit}
-.num{position:absolute;bottom:-26px;font-size:14px;color:var(--mut)}
-.status{margin:40px 0 0;text-align:center;background:var(--soft);padding:11px 14px;border-radius:7px;font-size:15px;min-height:44px}
-.reading{display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;margin:32px 0 25px}
-.reading h2{font-size:19px;margin-bottom:8px}
-.reading p,details p{color:var(--mut);font-size:15px}
-details{border-top:1px solid var(--rule);padding:17px 0 0}
-summary{font-weight:600;cursor:pointer}
-details p{margin:11px 0;max-width:960px}
-footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display:flex;gap:18px;font-size:14px;flex-wrap:wrap}
-
-/* Section divider & Mario 1/4x policy presentation module */
-.section-break{margin-top:54px;padding-top:34px;border-top:2px solid var(--rule)}
-.pill-tag{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:650;padding:5px 11px;border-radius:999px;border:1px solid var(--rule)}
-.pill-tag i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)}
-.video-wrap{margin-top:16px;border-radius:10px;overflow:hidden;background:#0d1822;box-shadow:0 0 0 1px #102a401a inset}
-.video-wrap video{display:block;width:100%;height:auto;max-height:700px;background:#0d1822}
-.chapters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chapters button{background:var(--soft);border-radius:6px;font-size:13.5px;font-weight:600;padding:7px 12px;color:var(--ink);border:1px solid transparent}
-.chapters button:hover:not([aria-pressed=true]){background:#dce6eb}
-.chapters button[aria-pressed=true]{background:var(--ink);color:#fff}
-.chapters button span{opacity:.72;font-weight:500;margin-right:5px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
-.kpi{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:15px 16px}
-.kpi .val{font-size:clamp(22px,2.3vw,29px);font-weight:750;letter-spacing:-.03em;line-height:1.15;color:var(--ink)}
-.kpi .val small{font-size:15px;font-weight:650;color:var(--sim);margin-left:4px}
-.kpi .val small.ok{color:var(--ok)}
-.kpi .lbl{font-size:13.5px;font-weight:650;margin-top:5px;color:var(--ink)}
-.kpi .sub{font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.38}
-.stress-tbl-wrap{overflow-x:auto;margin-top:14px}
-.stress-tbl{margin-top:0;font-size:15px}
-.stress-tbl td{font-size:15.5px;font-weight:600;white-space:nowrap}
-.stress-tbl tbody tr.hl{background:var(--soft)}
-.stress-tbl tbody tr.hl th,.stress-tbl tbody tr.hl td{font-weight:700}
-.stress-tbl td.strong-sim{color:var(--sim)}
-.stress-tbl td.strong-ok{color:var(--ok)}
-.stress-tbl td.mut{color:var(--mut);font-weight:500}
-.badge-mini{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:#e4f2eb;color:var(--ok);margin-left:6px;vertical-align:middle}
-.badge-mini.blue{background:#e6f0f8;color:var(--sim)}
-
-@media(max-width:1000px){main{padding:19px 22px 52px}.grid{gap:24px}.panel{padding:21px}.line.top{align-items:start;flex-direction:column}#apriltag-table td{font-size:17px}th,td{padding:11px 7px}.labels{margin-top:0}.reading{gap:21px}.bar b{font-size:12px}.meta{font-size:11px}.kpis{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:740px){main{padding:15px 15px 39px}.grid,.reading,.kpis{grid-template-columns:minmax(0,1fr)}.reading{margin:23px 3px;gap:20px}.line{align-items:start;flex-direction:column;gap:8px}.crumb{display:none}nav{font-size:13px}header{margin:21px 0}.meta{line-height:1.5}.panel{padding:17px 14px}.lead{font-size:16px}.explain{font-size:14px}.top h2,h2{font-size:21px}table{font-size:14px;margin-top:12px}#apriltag-table td{font-size:16px}th,td{padding:10px 5px}thead th{font-size:13px}.bar b{display:none}.bar{width:32%}.chart{height:170px;margin-top:20px;margin-left:16px}.caption{font-size:12px}.status{font-size:14px;text-align:left}.picker button{font-size:13px;min-height:38px}.key{font-size:13px}.pair,.labels{gap:8px}.labels{font-size:13px}.lower{margin-top:19px}.note{font-size:13px}.section-break{margin-top:38px;padding-top:24px}}
-@media(prefers-reduced-motion:no-preference){.bar{transition:height .15s ease}}
-</style>
-</head>
-<body>
-<main>
-<nav>
-  <div><a href="../index.html">← Visualization Hub</a><span class="crumb">/</span><b class="crumb">Dexterous Guitar</b></div>
-  <div class="nav-links">
-    <a href="#apriltag">AprilTag tracking</a>
-    <a href="#mario-quarter">Mario 1/4× policy ↓</a>
-    <a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png">Meeting figure ↗</a>
-  </div>
-</nav>
-
-<section id="apriltag">
-<header>
-<p class="meta">December 18, 2026 &nbsp; · &nbsp; Robot vision &nbsp; / &nbsp; 80 mm AprilTag 36h11</p>
-<h1>AprilTag tracking on the G1</h1>
-<p class="lead">The camera detected the tag in <strong>700 of 700 frames</strong> in separate visibility tests. In a small-motion test, position error grew with distance from the tag. The simulation underestimated that error.</p>
-</header>
-<section class="panel">
-<div class="grid">
+.pair{max-width:min(100%,66vh);margin:auto}
+.labelrow{font-size:var(--small);font-weight:650;margin-bottom:8px}
+#poses{margin:12px 0 6px;gap:5px}
+#poses button{flex:1;background:#e6eef1;padding:6px 0;border-radius:6px;font-size:clamp(13px,1.05vw,18px)}
+#poses button:first-child{flex:1.5}
+#poses button[aria-pressed=true]{background:var(--ink);color:#fff}
+svg{width:100%;height:auto;max-height:43vh;display:block;overflow:visible;font-family:inherit}
+.chart{background:#fff;border-radius:10px;border:1px solid var(--rule);padding:14px 18px}
+.legend{justify-content:center;flex-wrap:wrap;font-size:clamp(13px,1.12vw,18px)}
+.legend span:before{display:inline-block;content:"";width:10px;height:10px;background:currentColor;margin-right:7px;border-radius:2px}
+#motionPlot{margin-top:9px}
+#motionPlot svg{max-height:40vh}
+.bigline{font-size:clamp(34px,min(4.55vw,7.9vh),76px);font-weight:650;letter-spacing:-.04em}
+.hits{display:grid;gap:3px;align-items:stretch;height:clamp(21px,4vh,48px)}
+.hits span{background:#d5e0e5;border-radius:2px}
+.hits span.on{background:var(--accent)}
+.beatline{display:grid;grid-template-columns:clamp(60px,7vw,120px) 1fr;gap:14px;align-items:center;margin:12px 0;font-size:var(--small)}
+.beats{padding:10px 0}
+.twoStats{display:grid;grid-template-columns:1fr 1fr;gap:5%;padding:1.2vh 0}
+.twoStats>div+div{border-left:1px solid var(--rule);padding-left:8%}
+#compare video{width:100%;max-height:46vh;aspect-ratio:1280/1100;display:block;object-fit:contain;background:#111d27;border-radius:7px}
+#compare .media{gap:1.4%}
+.vidtitle{font-size:var(--small);display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:650}
+.vidtitle a{font-size:.84em;font-weight:500}
+.ctrl{font-size:var(--small);flex-wrap:wrap}
+.ctrl input{min-width:60px;width:100%;flex:1;accent-color:var(--teal)}
+#play{min-width:8em}
+.jump{display:flex;gap:9px;flex-wrap:wrap}
+.jump button{border-bottom:1px dotted var(--mut)}
+#compare{gap:clamp(9px,1.4vh,20px)}
+#compare h2{font-size:clamp(30px,min(3.45vw,5.2vh),58px)}
+#compare .take{font-size:clamp(15px,min(1.48vw,2.5vh),25px)}
+dialog{border:1px solid var(--rule);margin:auto;background:white;color:var(--ink);width:min(92vw,755px);max-height:87vh;padding:27px;border-radius:15px;box-shadow:0 16px 65px #0c253d25}
+dialog::backdrop{background:#11273766}
+dialog h3{font-size:24px;line-height:1.22}
+dialog p{font-size:17px;line-height:1.58;margin-top:14px}
+dialog .line{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:15px}
+dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align:left;align-items:center;gap:15px;padding:10px 4px;border-top:1px solid var(--rule);line-height:1.25}
+#contents button:first-child{border:0}#contents small{color:var(--mut);font-weight:500}
+#contents button[aria-current=true]{color:var(--teal);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:1000px){.crumb,.wide{display:none}section{gap:2.2vh}#notesBtn{font-size:14px}.body{gap:3%}.chart{padding:10px 12px}.twoStats{gap:2%}#compare .media{gap:12px}.hits{gap:2px}}
+@media(max-width:720px) and (orientation:portrait){
+ nav,footer{gap:12px}nav{height:48px}.mobilehide,#section{display:none}section{padding:18px 5%;min-height:100%;gap:19px;justify-content:center}
+ h1,h2{font-size:clamp(28px,7.4vw,41px)}.hero{font-size:clamp(41px,11vw,61px)}.kicker{font-size:11px}.body,.equal,.media{grid-template-columns:1fr;gap:18px}
+ .body .stats{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+ .body .stats .stat+.stat{margin:0;padding:0 0 0 11px;border-top:0;border-left:1px solid var(--rule)}
+ .media img,.realpic{max-height:29vh}.media img{max-height:24vh}.media figcaption{margin-top:4px}
+ .stat p,.sub,.take{font-size:16px}.fine,figcaption{font-size:13px}
+ .twoStats{gap:10px}.twoStats>div+div{padding-left:10px}
+ .twoStats .hero{font-size:clamp(36px,10vw,50px)}
+ .tabs{font-size:13px}td,th{padding:.41em .19em}table{font-size:16px}
+ #poses{gap:4px}.pair{max-width:86%}
+ #compare .media{grid-template-columns:1fr 1fr;gap:7px}#compare video{max-height:31vh}#compare .jump{width:100%;justify-content:center}
+ .ctrl{font-size:13px}.vidtitle{font-size:13px;gap:4px}.vidtitle a{font-size:11px}.legend{gap:10px}.beatline{gap:5px;grid-template-columns:44px auto}
+ .hits{gap:1px;height:25px}.hits span{border-radius:0}footer{height:57px}.back,.next{padding:.48em .8em}#count{font-size:12px}
+}
+@media(max-height:600px) and (orientation:landscape){nav{height:36px}footer{height:40px}section{padding:12px 4%;gap:10px}h1,h2{font-size:6.3vh}.hero{font-size:10vh}.fine,figcaption,.stat p,.sub,.take,table,.ctrl,.vidtitle,.labelrow{font-size:clamp(12px,2.6vh,16px)}.kicker{font-size:10px}#compare h2{font-size:5vh}#compare video{max-height:39vh}.back,.next,.pill{padding:.22em .8em}.tabs{font-size:12px}.tabs button,#poses button{padding:3px 7px}.stat+.stat{padding-top:5px;margin-top:5px}}
+@media print{nav,footer,dialog,.ctrl,.tabs,#poses{display:none!important}body,#frame,main{background:white;overflow:visible;height:auto;display:block}section,section:not(.active){display:flex;break-after:page;min-height:90vh;gap:16px;padding:4%}}
+.legend span.miss:before{background:#c1d0d7}.steps p{font-size:clamp(17px,min(1.8vw,3.2vh),30px);padding:.82em 0;border-bottom:1px solid var(--rule)}
+.steps b{color:var(--teal);padding-right:.6em}
+.steps p:last-child{border-bottom:0}
+#beats .hits span:not(.on){background:#c1d0d7}
+#vision .labelrow{max-width:min(100%,66vh);margin:0 auto 8px}
+#vision tbody td:nth-child(2){color:var(--a)}
+#poseText{min-height:2.75em}
+#motion td:last-child,#calibration td:last-child{color:var(--accent)}
+#detail table{font-size:17px;margin-top:12px}
+#detail table td,#detail table th{padding:.32em .2em}
+@media(max-width:720px) and (orientation:portrait){#vision .labelrow{max-width:86%}#vision .equal{gap:12px}#vision .tabs{margin:0 auto}#vision #poseText{min-height:0}#compare .media{gap:9px}#compare .vidtitle{flex-wrap:wrap}#next .steps p{font-size:16px}}
+@media(min-width:721px){#accuracy .realpic{max-height:46vh}}
+@media(max-width:370px) and (orientation:portrait){section{padding:12px 4.7%;gap:11px}h1,h2{font-size:25px}.media img{max-height:21vh}.stat p,.take{font-size:15px}#vision .pair,#vision .labelrow{max-width:73%}#vision table{font-size:15px}#vision td,#vision th{padding:.3em .1em}#poses{margin-top:6px}.kicker{font-size:10px}.media{gap:11px}.steps p{font-size:15px}}
+@media(max-height:600px) and (orientation:landscape){section{padding:7px 4%;gap:7px}.media img,.realpic,#accuracy .realpic{max-height:43vh}.take{padding-top:.35em}#compare video{max-height:35vh}#compare{gap:6px}#poseText{min-height:0}.pair,#vision .labelrow{max-width:53vh}#poses{margin:4px 0}.labelrow{margin-bottom:4px}.chart{padding:6px 10px}.chart svg,#motionPlot svg{max-height:36vh}#motionPlot{margin-top:0}}
+#precision tbody tr:last-child>*{border-top:2px solid var(--rule);color:var(--mut)}
+#precision .fine{margin-top:1.1em}#precision tbody td:last-child{color:var(--a)}
+#latRows table{font-size:clamp(12px,2.7vw,17px)}
+@media(max-width:720px) and (orientation:portrait){#precision .body>.stats{display:block}#precision .fine{margin-top:.6em}#precision .sub{margin-top:3px}#precision table{font-size:clamp(14px,4vw,17px)}#latRows table{font-size:12px}dialog{padding:18px}}
+#mario-video{display:block;width:100%;max-height:42vh;object-fit:contain;background:#112534;border-radius:8px}
+#mario-quarter .body{grid-template-columns:minmax(0,.72fr) minmax(0,1.5fr)}
+.chapters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chapters button{font-size:clamp(13px,1.14vw,19px);background:#e3ecee;padding:.42em .74em;border-radius:7px}
+.chapters button span{color:inherit;margin-right:.55em;opacity:.78}
+.chapters button[aria-pressed=true]{color:white;background:var(--ink)}
+.stress-tbl-wrap{overflow-x:auto;max-width:100%;min-width:0}
+#stress{gap:clamp(9px,1.75vh,22px)}
+#stress h2{font-size:clamp(28px,min(3.42vw,5.3vh),60px)}
+#stress table{font-size:clamp(13px,min(1.4vw,2.35vh),25px)}
+#stress td,#stress th{padding:.47em .4em;white-space:nowrap}
+#stress tr.hl{background:#eaf2f5}
+#stress td.mut{color:var(--mut)}
+#stress th:first-child{font-weight:580;color:var(--ink)}
+#stress .take{font-size:clamp(15px,1.7vw,26px)}
+@media(max-width:720px) and (orientation:portrait){#mario-quarter .body{grid-template-columns:1fr}.chapters{gap:5px}.chapters button{font-size:12px;padding:.38em .53em}#mario-video{max-height:29vh}#stress th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}#stress .tabs button{padding:6px 9px}#stress th{font-size:12px}#mario-quarter .take{font-size:15px}}
+@media(max-height:600px) and (orientation:landscape){#stress table{font-size:11px}#stress h2{font-size:20px}#stress{gap:5px}#stress th,#stress td{padding:.14em .25em}#stress .take,#stress .tabs button,.chapters button{font-size:11px}#mario-video{max-height:35vh}#mario-quarter .stat p{font-size:13px}#mario-quarter figcaption{font-size:11px}#mario-quarter .take{font-size:13px}}
+</style></head>
+<body><div id="frame">
+<nav><a href="../index.html">← Hub</a><span class="crumb">Dexterous Guitar</span><a class="wide" href="#apriltag">AprilTag</a><a class="wide" href="#policy">Left hand · ⅙×</a><a class="wide" href="#mario-quarter">Both hands · ¼×</a><button id="menu" class="push">Contents</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
+<main id="talk">
+<section id="accuracy" class="active" data-name="Hardware" data-title="Real AprilTag accuracy">
+<header><div class="kicker">G1 hardware · 17 Dec 2026 · 8 poses near 25 cm</div><h1>Millimeter-scale tracking with AprilTag</h1></header>
+<div class="body">
+<div class="stats">
+ <div class="stat"><div class="hero orange">0.83<small> mm</small></div><p>Tag center · relative RMS error</p></div>
+ <div class="stat"><div class="hero">1.44<small> mm</small></div><p>Largest tag-center error in 7 moves</p></div>
+</div>
+<figure><img class="realpic" src="../assets/guitar-hub/real-1217/d435-detection.webp" alt="Actual RGB image from the G1 head camera showing the AprilTag on the guitar"><figcaption>G1 head camera · RealSense D435i · 80 mm tag</figcaption></figure>
+</div>
+<p class="take"><b>Useful for tracking guitar motion.</b> Fingertip accuracy within ±1 mm remains unverified.</p>
+<template><p><b>Meeting summary</b></p><p>We can use AprilTag to track small guitar movements. In our close-range test, relative error at the tag center was 0.83 mm RMS and peaked at 1.44 mm. We still need to validate fingertip placement on the actual strings.</p><p>We measured changes in pose at a starting distance of 24.7 cm. After one baseline alignment, seven small movements gave a 3D tag-center RMS error of 0.83 mm and a rotation RMS error of 0.31°. The largest center error was 1.44 mm.</p><p>The 40 cm test point is a calculation from the measured pose. It includes both translation and rotation. Its RMS error was 1.73 mm, with a maximum of 2.61 mm. The actual distance to a fret depends on the mount and fret number.</p><p>The photo shows the tag on the guitar. The accuracy numbers come from a separate rigid board test. We have yet to measure the fingertip’s lateral error on the physical guitar.</p></template>
+</section>
+<section id="method" data-name="Hardware" data-title="Close-range measurement">
+<header><div class="kicker">Close-range test · 8 poses · One rigid panel</div><h2>How did we check the tag position?</h2></header>
+<div class="body">
+<div class="stats">
+ <div class="stat"><div class="hero">12<small> corners</small></div><p>ChArUco board reference</p></div>
+ <div class="stat"><div class="hero orange">3–19<small> mm</small></div><p>Translation · 0.5–8° rotation</p></div>
+</div>
+<figure><img class="realpic" src="../assets/guitar-hub/real-1217/board-near.webp" alt="Close-range image of a ChArUco board and AprilTag on the same panel"><figcaption>Same camera · One starting pose + 7 moves · 10 frames each</figcaption></figure>
+</div>
+<p class="take">We compared two estimates of the same motion. <b>The board also has measurement error.</b></p>
+<template><p>The head camera saw an 80 mm tag and an A4 ChArUco board attached to the same panel. The tag was 24.7 cm away at the start. We used the same 12 board corners at all eight poses. We averaged ten frames per pose and used the first pose to establish the fixed board-to-tag transform.</p><p>For each move, we compared the AprilTag estimate with the pose predicted from the board. Both estimates use the same camera. The board has its own uncertainty, and the alignment removes a constant offset. This measures relative tracking near the working position.</p><p>We used pupil_apriltags with tag36h11, ID 0. The static, shake and wide-range tests used separate captures.</p></template>
+</section>
+<section id="precision" data-name="Hardware" data-title="Tag, first fret and second fret">
+<header><div class="kicker">Seven real moves · 3D error at different points</div><h2>How far does the error carry along the neck?</h2></header>
+<div class="body">
+<div><div class="hero orange">0.31<small>°</small></div><p class="sub">RMS rotation error</p><p class="sub">A small tilt matters more at a distance.</p></div>
+<div><table><thead><tr><th>Point</th><th>RMS</th><th>Max</th></tr></thead><tbody id="fretTable"></tbody></table><p class="fine">Distances from tag center · Fret locations from the guitar model</p></div>
+</div>
+<p class="take"><b>2.61 mm</b> was the largest error at a hypothetical 40 cm offset. The first fret is closer.</p>
+<template><p>The actual board test measured relative tag pose. We used the guitar model to calculate where the centers of frets 1 and 2 would land under that pose error. The 40 cm example uses a separate point along the tag’s local X axis. No physical rod or fingertip was measured.</p><p>Six of seven tag centers were within 1 mm. At 40 cm, two were within 1 mm, five within 2 mm and all seven within 3 mm. The largest error occurred on move 6.</p><div class="chart"><div class="legend"><span class="orange">Tag center</span><span class="blue">40 cm example</span></div><div id="errorsPlot"></div></div><p>Each pair of bars shows one movement relative to the same initial pose. Orange gives the 3D error at the tag center. Blue gives the distance between predicted and reference positions of a point 400 mm along the tag’s local X axis.</p><div id="perMove"></div><p>At a 400 mm radius, 0.31° of perpendicular rotation alone gives about 2.2 mm of displacement. The measured point error also depends on the axis of rotation and translation. The seated model places the first fret center about 263 mm from the tag.</p><p>Counts describe these seven measurements only. The target tolerance for pressing is lateral, while these distances are 3D.</p></template>
+</section>
+<section id="strings" data-name="String spacing" data-title="Risk of reaching the next string">
+<header><div class="kicker">Real board data + guitar model · OpenCV · 13 string and fret positions</div><h2>Could the tag put us on the next string?</h2></header>
+<div class="body">
+<div class="stats">
+ <div class="stat"><div class="hero orange" id="latRms"></div><p>Projected lateral RMS error</p></div>
+ <div class="stat"><div class="hero" id="latMax"></div><p>Largest single-frame estimate</p></div>
+</div>
+<figure><div class="chart">
+<svg viewBox="0 0 620 288" role="img" aria-label="A 3 mm shift toward the next string leaves 0.6 mm to the midpoint at the narrowest modeled spacing">
+<g font-size="21" fill="#102a3d" text-anchor="middle">
+<text x="90" y="31">Target</text><text x="530" y="31">Next string</text><text x="310" y="31" fill="#485f6c">Midpoint</text>
+<rect x="90" y="55" width="220" height="146" fill="#e8f3f1"/>
+<path d="M90 52V208 M530 52V208" stroke="#102a3d" stroke-width="8" stroke-linecap="round"/>
+<path d="M310 52V208" stroke="#485f6c" stroke-dasharray="7 6" stroke-width="2.5"/>
+<path d="M94 132H273" stroke="#ae411b" stroke-width="4"/><circle cx="273" cy="132" r="8" fill="#ae411b"/>
+<text x="180" y="109" fill="#ae411b" font-weight="650">3 mm shift</text>
+<path d="M273 151V169H310V151" fill="none" stroke="#ae411b" stroke-width="2.3"/>
+<text x="326" y="182" text-anchor="start" fill="#ae411b">0.6 mm left</text>
+<path d="M90 229V242H530V229" stroke="#485f6c" stroke-width="2.2" fill="none"/>
+<text x="310" y="273" font-weight="650">7.2 mm center to center</text>
+</g></svg></div><figcaption>Illustration · Modeled string spacing spans 7.2–8.4 mm.</figcaption></figure>
+</div>
+<p class="take">The projected error stayed under <b>2 mm</b>. Mounting offset, finger width and arm error still matter.</p>
+<template><p>We applied each real board-pose residual to the nominal guitar mount and string centers at the 13 distinct string and fret combinations in Mario. We measured the sideways component parallel to the fret wire. Seven moves give seven pose comparisons, with ten frames per pose. The 13 locations share those same errors.</p><div id="latRows"></div>
+<p>The policy uses an OpenCV tag detector. For the single-frame check, each of 70 real images was compared with its pose’s averaged board reference after one initial alignment. The seven poses were held for capture. This does not measure dynamic lag or robot placement accuracy.</p>
+<p>The sketch shows a hypothetical 3 mm shift toward a neighbor. With a 7.2 mm gap, the midpoint is 3.6 mm away. A fingertip has width and can contact both strings before its center reaches the midpoint.</p>
+<p>All numbers assume a rigid, correctly registered mount. A constant camera or mount bias may cancel in the relative test. Hardware verification needs an independent measure of lateral fingertip placement.</p></template>
+</section>
+<section id="detection" data-name="Hardware" data-title="Detection and jitter">
+<header><div class="kicker">Hardware · Visibility and repeatability</div><h2>We detected the tag in every test frame</h2></header>
+<div class="body">
+<div class="stats">
+ <div class="stat"><div class="hero orange">700<small> / 700</small></div><p>100 still + 600 in motion</p></div>
+ <div class="stat"><div class="hero">0.06<small> mm</small></div><p>Static jitter equivalent at 40 cm</p></div>
+</div>
+<figure><div class="chart"><p class="fine">Change in tag depth (mm)</p><div id="motionPlot"></div></div><figcaption>One handheld trial · 300 frames · 30 Hz</figcaption></figure>
+</div>
+<p class="take">The tag moved <b>32.4 mm</b> in depth. The camera kept tracking it.</p>
+<template><p>The first capture had 100 stationary frames. Two more captures had 300 frames each while the guitar was moved by hand. All 700 frames returned a detection. The trace shows the measured motion relative to the first frame in one trial.</p><p>At rest we measured 0.009° RMS angular jitter. At 40 cm that corresponds to 0.06 mm. A separate vibration recording gave 0.33 mm equivalent jitter. The motion-fit residual was 0.06–0.17 mm. These describe repeatability. A stable estimate can still have a systematic offset.</p><p>Finger occlusion during real playing remains untested.</p></template>
+</section>
+<section id="calibration" data-name="Hardware" data-title="Calibration across distances">
+<header><div class="kicker">Separate test · 10 poses · 25–55 cm</div><h2>How accurate was the separate 10-pose test?</h2></header>
+<div class="equal">
+<div><table><thead><tr><th>RMS error</th><th>Factory</th><th>Calibrated</th></tr></thead><tbody>
+<tr><th>Reprojection</th><td>0.50 px</td><td>0.31 px</td></tr>
+<tr><th>Rotation</th><td>0.73°</td><td>0.42°</td></tr>
+<tr><th>Position</th><td>5.97 mm</td><td>5.57 mm</td></tr>
+</tbody></table></div>
+<figure><img class="realpic" src="../assets/guitar-hub/real-1217/board-wide.webp" alt="Wide-range camera view of the calibration board and tag"><figcaption>ChArUco board · Tag distances from 25 to 55 cm</figcaption></figure>
+</div>
+<p class="take">Calibration improved rotation. Position error still reached <b>9.73 mm</b>.</p>
+<template><p>We calibrated the D435i color camera using 40 selected views. The fitted focal lengths were 914.55 and 912.68 px. The principal point was (650.94, 378.42) px. The radial coefficients were 0.14045 and −0.27766.</p><p>Reprojection error measures the image fit on the calibration set. The rotation and position rows use ten separate rigid-panel poses. We measured the spread around a single fitted board-to-tag transform. The ChArUco reference contributes uncertainty.</p><p>The 5.57 mm result spans a wider range of distances and viewing angles than the seven small movements at 24.7 cm. Neither test establishes absolute accuracy in the robot’s pelvis frame.</p></template>
+</section>
+<section id="vision" data-name="Camera comparison" data-title="Real and simulated images">
+<header><div class="kicker">Optical test · Same seven moves · Same detector</div><h2>The simulated camera gives smaller errors</h2></header>
+<div class="equal">
 <div>
-<div class="line top"><h2>Relative pose error</h2><div class="tabs" role="group" aria-label="Pose estimator"><button aria-pressed="true" data-mode="opencv">OpenCV</button><button aria-pressed="false" data-mode="pupil">pupil_apriltags</button></div></div>
-<p class="note">Root mean square over seven movements. Each pose is the mean of ten frames.</p>
-<table id="apriltag-table" aria-label="Root mean square errors" aria-live="polite">
-<thead><tr><th>Measurement</th><th class="real">Real</th><th class="sim">Simulation</th></tr></thead>
-<tbody>
-<tr><th>Tag center</th><td>0.86 mm</td><td>0.05 mm</td></tr>
-<tr><th>Orientation</th><td>0.30°</td><td>0.06°</td></tr>
-<tr><th>Point 40 cm from tag</th><td>1.77 mm</td><td>0.30 mm</td></tr>
-</tbody></table>
-<p class="explain">A small rotation changes where the finger needs to land. At 40 cm, a 0.30° rotation alone can move a point by about <strong>2.1 mm</strong>. The last row includes both rotation and translation.</p>
-<p class="note" id="detector">OpenCV is the detector used in the simulated policy tests.</p>
+<div class="tabs" aria-label="Detector"><button data-mode="pupil" aria-pressed="true">pupil_apriltags</button><button data-mode="opencv" aria-pressed="false">OpenCV</button></div>
+<table><thead><tr><th>RMS error</th><th class="orange">Real</th><th class="blue">Sim</th></tr></thead><tbody id="visionTable"></tbody></table>
 </div>
-<figure>
-<div class="labels"><span class="real">RealSense D435i</span><span class="sim">MuJoCo render</span></div>
-<div class="pair" id="pair" role="img" aria-label="Reference view of the physical and rendered tags"><div></div><div></div></div>
-<div class="picker" id="poses" role="group" aria-label="Select a camera pose"></div>
-<figcaption class="caption"><span id="viewtext">Reference · 24.7 cm from camera</span><span>Identical crop</span></figcaption>
-</figure>
+<div>
+<div class="duo labelrow"><span class="orange">Real crop</span><span class="blue">Sim crop</span></div>
+<div class="duo pair" id="pair" role="img" aria-label="Matched hardware and rendered camera crops"><div></div><div></div></div>
+<div class="line" id="poses" aria-label="View matched pose"></div>
+<div class="fine" id="poseText" aria-live="polite"></div>
 </div>
-<div class="lower">
-<div class="line"><h2>3D error at the 40 cm point</h2><div class="key"><span class="real">Real</span><span class="sim">Simulation</span></div></div>
-<p class="note">Select a movement to compare both views and see the measured error in millimeters.</p>
-<div class="chart" id="chart"><div class="bars" id="bars"></div></div>
-<p id="status" class="status" aria-live="polite"></p>
 </div>
+<p class="take">Real images include lens and mounting effects. The board reference adds uncertainty.</p>
+<template><p>We rendered the tag and paper at the eight board-derived poses. The simulator included the calibrated camera, radial distortion, blur and image noise. We averaged ten frames per pose and used the same reference alignment as on hardware.</p><p>The real comparison uses the ChArUco estimate. The simulation comparison uses known rendered poses for scoring only. These are separate optical tests without the moving arm or occlusion. We cannot attribute the entire gap to the tag detector.</p><p>The measured hardware series used pupil_apriltags. The OpenCV option repeats the comparison with the estimator used for control. Both evaluate the same physical 40 cm point after accounting for their axis conventions.</p><p><a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png" target="_blank" rel="noopener">Open the complete camera comparison ↗</a></p></template>
 </section>
-<section class="reading" aria-label="How to interpret the measurements">
-<div><h2>Detection and jitter</h2><p>With pupil_apriltags, we detected the tag in 100 static frames and 600 frames while moving the guitar by hand. At rest, angular jitter corresponded to <strong>0.06 mm RMS</strong> at 40 cm. This measures repeatability.</p></div>
-<div><h2>Why the gap?</h2><p>The real measurements use a ChArUco board as the reference, which adds uncertainty. The renderer uses known poses, calibrated optics, blur and noise. It omits many real imaging and mounting effects.</p></div>
-<div><h2>What remains to test</h2><p>The 40 cm point is a geometric proxy. To measure actual fretting accuracy, we still need to check the camera and tag mounts, arm kinematics and fingertip alignment on the instrument.</p></div>
+<section id="setup" data-name="Seated simulation" data-title="Recreating the seated G1">
+<header><div class="kicker">MuJoCo · 18 Dec 2026 · Setup</div><h2>The G1 sits on the floor with its back upright</h2></header>
+<div class="media">
+<figure><img src="../assets/guitar-hub/seated-1218/front.webp" alt="Front view of the simulated G1 with both legs extended on the floor"><figcaption>Front · Both legs rest on the floor</figcaption></figure>
+<figure><img src="../assets/guitar-hub/seated-1218/side_ground.webp" alt="Side view of the upright trunk and tilted pelvis"><figcaption>Side · The waist compensates for pelvic tilt</figcaption></figure>
+</div>
+<p class="take">We matched the seated posture to the lab photos.</p>
+<template><p>The pelvis tilts by approximately 27°. The waist compensates to keep the torso upright. We fitted the lower body to the ground and used the photos to estimate the arm and hand starting poses. There is no chair, footrest or seat pad.</p><p>Both trials start from the same settled scene. The lower body and right side stay in position while the left arm and hand move. The reconstruction approximates the physical setup.</p></template>
 </section>
-<details><summary>Measurement protocol and limits</summary>
-<p>We used a head-mounted D435i RGB camera at 1280 × 720, calibrated focal lengths, principal point and two radial distortion terms. The tag and the ChArUco board shared a rigid panel. The same 12 board corners were used in all eight poses. We aligned the tag and board once at the reference pose, then compared seven movements spanning 3–19 mm and 0.5–8°.</p>
-<p>The rendered marker followed the measured board motion from the same initial pose. We applied the same estimator to real and simulated images. For each movement we measured the 3D distance between the estimated and reference tag centers, the angle of the relative rotation and the displacement of a point 400 mm along the tag’s local x-axis. We aligned the tag-axis conventions of the two detectors.</p>
-<p>These measurements describe changes from a reference pose. They do not measure absolute position in the robot frame, timing error during a live performance or the component of fingertip error across the strings. The 40 cm test distance was chosen for the calibration experiment. The modeled distance from the tag to the center of the first fret is about 26 cm.</p>
-</details>
+<section id="support" data-name="Seated simulation" data-title="Guitar support">
+<header><div class="kicker">MuJoCo · Guitar placement</div><h2>The guitar rests directly against the chest</h2></header>
+<div class="media">
+<figure><img src="../assets/guitar-hub/seated-1218/photo_angle.webp" alt="Simulated guitar resting across the robot’s lap"><figcaption>Lap · Right thigh pad and lower-bout cushion</figcaption></figure>
+<figure><img src="../assets/guitar-hub/seated-1218/chest_detail.webp" alt="Close view of the guitar back touching the G1 chest shell"><figcaption>Chest · Direct contact with the shell</figcaption></figure>
+</div>
+<p class="take">In the baseline run, the guitar can <b>slide and rotate</b>.</p>
+<template><p>The guitar settled under gravity with six free body degrees of freedom. We retained string dynamics and removed the spacer between the back of the guitar and the G1 chest. Friction, compliance and bracket mass are estimates.</p><p>For the paired run we added a rigid constraint from the guitar body to the right thigh at the same starting pose. The strings and normal contacts remain active. The constraint is a simulation of a fixture. No physical clamp has been tested.</p></template>
 </section>
-
-<!-- ===================== MARIO 1/4x END-TO-END RL POLICY ===================== -->
-<section id="mario-quarter" class="section-break" aria-label="Super Mario Bros. 1/4-speed end-to-end RL policy">
-<header>
-<p class="meta">1/4× speed &nbsp; · &nbsp; Free guitar + Wuji hand sysid &nbsp; / &nbsp; End-to-end RL policy</p>
-<h1>Super Mario Bros. (1/4× speed)</h1>
-<p class="lead">One RL policy plays all <strong>136 notes continuously (165.8 s, 0 resets)</strong> — <strong>130 / 136 (95.6%)</strong> exact pitch, <strong>136 / 136</strong> clean picks, and <strong>98.0 / 105 (93.3%)</strong> fretting across <strong>±10 mm</strong> guitar offsets.</p>
-</header>
-
-<section class="panel">
-  <div class="line top">
-    <h2>Full continuous rollout (165.8 s · 0 resets)</h2>
-    <span class="pill-tag"><i></i>Actual physics audio (C203)</span>
-  </div>
-
-  <div class="video-wrap">
-    <video id="mario-video" controls playsinline preload="metadata" poster="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_poster.jpg">
+<section id="inputs" data-name="Seated simulation" data-title="Policy inputs">
+<header><div class="kicker">MuJoCo · Left arm and hand only · 20 Hz policy</div><h2>How does the policy locate the guitar?</h2></header>
+<div class="media">
+<figure><img src="../assets/guitar-hub/seated-1218/bracket.webp" alt="Simulated printed mount with the 80 mm AprilTag"><figcaption>Printed mount · 80 mm AprilTag · ID 0</figcaption></figure>
+<figure><img src="../assets/guitar-hub/seated-1218/head_rgb.webp" alt="Rendered G1 head camera view with the marker visible on the guitar"><figcaption>Simulated D435i · 30 Hz RGB · 34 ms delay</figcaption></figure>
+</div>
+<p class="take"><b>Tag + known mount → guitar pose.</b> Joint encoders → fingertip positions. Ground truth stays in evaluation.</p>
+<template><p>The head camera sees the four corners of a square with a known side length. Their image positions let us estimate where the tag is and which way it faces. The bracket fixes the tag relative to every fret and string. Known tag-to-guitar geometry and camera mounting transform the pose into the robot frame. Encoder-based forward kinematics estimates where the hand is in that same frame.</p><p>The controller also has the score, clock, command history and fixed robot model. It reads delayed positions and velocities for seven left-arm and twenty left-hand joints. When partially visible, the tag can be fitted from visible edges. Stale tracking beyond 100 ms stops the run.</p><p>The simulator records exact poses and contact forces separately for scoring. Neither goes into the controller. Camera mounting and tag alignment use nominal values in this pair. Real mounting errors and flexibility still require measurement.</p></template>
+</section>
+<section id="policy" data-name="Left-hand policy" data-title="Free vs fixed guitar">
+<header><div class="kicker">Mario · Left hand · ⅙ tempo · <span class="runInfo"></span></div><h2>Fixing the guitar improved on-beat presses</h2></header>
+<div class="twoStats">
+<div><div class="hero" id="freeHits"></div><p class="sub">Free on the lap</p></div>
+<div><div class="hero accent" id="fixedHits"></div><p class="sub">Fixed to the right thigh</p></div>
+</div>
+<div><div class="beats" id="beats"></div>
+<div class="legend"><span class="accent">Hit</span><span style="color:#627887" class="miss">Miss</span>One mark per fretted target</div></div>
+<p class="take" id="after"></p>
+<template><p id="sample"></p><p>Each mark represents one required press, in score order. A hit means the designated finger met the simulated press criterion on the target string at the beat, with at least 2 N finger force and at least 1 N at the fret wire. Open strings are excluded. This metric alone does not rule out an extra contact.</p><p>Both runs use the same frozen Mario D4r checkpoint 12, initial pose, nominal calibration, renderer, score and 0.5 rad/s arm speed limit. Only the left arm and hand move. There is no picking or audio. Each condition ran once.</p><p id="audit"></p></template>
+</section>
+<section id="motion" data-name="Left-hand policy" data-title="Guitar motion and tracking">
+<header><div class="kicker">MuJoCo · Free vs fixed · <span class="runInfo"></span></div><h2>The first fret moved less with the fixture</h2></header>
+<div class="equal">
+<div><div class="hero accent">68.5<small> mm</small></div><p class="sub">Free guitar · 95–96 s</p><p class="sub">Fixed guitar · &lt;0.001 mm</p></div>
+<div><table><thead><tr><th>Across the run</th><th>Free</th><th>Fixed</th></tr></thead><tbody id="tracking"></tbody></table></div>
+</div>
+<p class="take" id="fret8"></p>
+<template><p>We tracked the first fret relative to the right thigh. The left panel measures one second during the shift. The table gives the greatest displacement from the initial pose across the evaluated interval. The fixture has a small numerical residual.</p><p>Wrist error is the mean distance to the reference wrist position. Hold time is the share of required press time that met the designated contact criterion. These evaluations use simulated ground truth after the run.</p><p id="clean"></p></template>
+</section>
+<section id="compare" data-name="Replay" data-title="Synchronized shift replay">
+<header><div class="kicker">MuJoCo · Mario · 15 s replay</div><h2>Watch the shift to fret 8</h2></header>
+<div class="media">
+<div><div class="vidtitle">Free guitar <a href="../assets/guitar-hub/seated-1218/free.mp4" target="_blank" rel="noopener">Enlarge ↗</a></div><video muted preload="metadata" playsinline poster="../assets/guitar-hub/seated-1218/free.jpg" src="../assets/guitar-hub/seated-1218/free.mp4" aria-label="Free guitar replay"></video></div>
+<div><div class="vidtitle">Fixed guitar <a href="../assets/guitar-hub/seated-1218/fixed.mp4" target="_blank" rel="noopener">Enlarge ↗</a></div><video muted preload="metadata" playsinline poster="../assets/guitar-hub/seated-1218/fixed.jpg" src="../assets/guitar-hub/seated-1218/fixed.mp4" aria-label="Fixed guitar replay"></video></div>
+</div>
+<div class="ctrl">
+<button class="pill primary" id="play">Play both</button><input aria-label="Score time" id="seek" type="range" min="93.52" max="108.52" step="0.01" value="93.52"><output for="seek" id="time">93.52 s</output>
+<div class="jump"><button data-at="95">95 s · Shift</button><button data-at="96.054">96 s · Miss</button><button data-at="105">105 s · Recovery</button></div></div>
+<p class="take" id="clipNote">Both miss fret 8. The fixed run recovers at <b>105 s</b>.</p>
+<template><p>Both clips show the same 15 seconds of score time, starting near 93.52 s. Their original clocks differ by 6 ms. Each clip shows the body, fingerboard, RGB stream and score. The fixture is an invisible constraint.</p><p>Both runs miss the presses at 96.0, 97.8 and 98.7 s. At 96.054 s in the fixed run the ring finger makes a brief contact on string 5 while aiming for string 6. The camera video runs at 20 fps. Force samples were recorded every 2 ms.</p><p>In the frame used to prepare the 96 s command, 96 ms before that beat, the fixed-run fingertip site was 7.79 mm off the target centerline. The camera contribution to its estimated lateral error was only 0.39 mm. This snapshot cannot identify the sole cause of the miss.</p></template>
+</section>
+<section id="next" data-name="Next hardware test" data-title="Before playing on hardware">
+<header><div class="kicker">Next hardware test · Left arm and hand</div><h2>Can the fingertip line up with the string?</h2></header>
+<div class="equal">
+<div><div class="hero orange">121<small> N</small></div><p class="sub">Simulated off-target peak · 96.054 s</p><p class="fine">Fixed guitar · One 2 ms sample at the peak</p></div>
+<div class="steps"><p><b>01</b> Lift the arm without the guitar</p><p><b>02</b> Hover over known fret positions</p><p><b>03</b> Measure error across the strings</p></div>
+</div>
+<p class="take"><b>Goal · ±1–1.5 mm laterally.</b> Fingertip accuracy and contact force still need hardware tests.</p>
+<template><p>The simulator recorded a 121.28 N contact on the wrong string during the shift. This is a simulated peak. The model’s contact stiffness and timing can affect its magnitude. We have no corresponding hardware force measurement.</p><p id="force"></p><p>Start with the unloaded lift. Then verify the camera-to-robot transform, tag mount and hand kinematics before hovering over known string and fret locations. Use an independent measurement of signed lateral error. Check repeated approaches and guitar placement changes before attempting contact.</p></template>
+</section>
+<section id="mario-quarter" data-name="Separate policy · Both hands" data-title="Mario at ¼ speed with audio">
+<header><div class="kicker">Separate simulation · ¼ tempo · Both hands · DE14 ck36</div><h2>Mario with both hands and a free guitar</h2></header>
+<div class="body"><div class="stats">
+<div class="stat"><div class="hero blue">130<small> / 136</small></div><p>Notes at the correct pitch</p></div>
+<div class="stat"><div class="hero">136<small> / 136</small></div><p>Clean right-hand picks</p></div>
+</div><figure><video id="mario-video" controls playsinline preload="none" poster="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_poster.jpg">
       <source src="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_full166s_actual_audio.mp4" type="video/mp4">
       Your browser does not support HTML5 video.
-    </video>
-  </div>
-
-  <div class="chapters" id="mario-chapters" role="group" aria-label="Jump to song section">
+    </video><figcaption class="line">165.8 s · No resets <a class="push" href="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_full166s_actual_audio.mp4" download="Mario-1quarter-DE14-ck36-actual-audio.mp4">Download MP4</a></figcaption></figure></div>
+<div class="chapters" id="mario-chapters" role="group" aria-label="Jump to song section">
     <button aria-pressed="true" data-seek="0"><span>0:00</span>Intro</button>
     <button aria-pressed="false" data-seek="10.5"><span>0:10</span>Theme A</button>
     <button aria-pressed="false" data-seek="55.6"><span>0:55</span>88/88 Clean Streak</button>
     <button aria-pressed="false" data-seek="102.0"><span>1:42</span>Fret 8 (Pos 6)</button>
     <button aria-pressed="false" data-seek="125.5"><span>2:05</span>Outro</button>
   </div>
-  <div class="caption" style="margin-top:8px">
-    <span>DE14 ck36 · Pos 1 / 3 / 6 · Frets 0–8 · S3–S6 · 10 kHz contact-driven audio</span>
-    <a href="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_full166s_actual_audio.mp4" download="Mario-1quarter-DE14-ck36-actual-audio.mp4">Download MP4 (23 MB)</a>
-  </div>
-
-  <div class="kpis" aria-label="Key performance metrics">
-    <div class="kpi">
-      <div class="val">130 / 136 <small class="ok">95.6%</small></div>
-      <div class="lbl">Exact pitch (C203)</div>
-      <div class="sub">Final 88 / 88 notes = 100%</div>
-    </div>
-    <div class="kpi">
-      <div class="val">136 / 136 <small class="ok">100%</small></div>
-      <div class="lbl">Clean right picks</div>
-      <div class="sub">0 neighbor hits · −10 ms median</div>
-    </div>
-    <div class="kpi">
-      <div class="val">98.0 / 105 <small>93.3%</small></div>
-      <div class="lbl">Left holds (±10 mm)</div>
-      <div class="sub">&gt;5× AprilTag RMS (1.77 mm)</div>
-    </div>
-    <div class="kpi">
-      <div class="val">97 / 105 <small>92.4%</small></div>
-      <div class="lbl">Soft limits + 30 ms</div>
-      <div class="sub">11.2 mm max guitar disp</div>
-    </div>
-  </div>
-
-  <div class="lower">
-    <div class="line top">
-      <h2>7-condition stress test</h2>
-      <div class="tabs" role="group" aria-label="Stress condition filter">
-        <button aria-pressed="true" data-stress="all">All 7</button>
-        <button aria-pressed="false" data-stress="offset">±10 mm</button>
-        <button aria-pressed="false" data-stress="hw">Hardware</button>
-      </div>
-    </div>
-    <div class="stress-tbl-wrap">
+  
+<p class="take"><b>Different policy and setup.</b> Audio comes from simulated string contacts.</p>
+<template><p>This separate end-to-end policy was trained from scratch with 36 PPO updates and 4,096 worlds per update on four RTX PRO 6000 GPUs. It uses a free guitar, the Wuji hand model (handsysid_wh2_1116.json) and 10 kHz MuJoCo contact simulation.</p>
+<p>DE14 checkpoint 36 uses positions 1, 3 and 6, frets 0–8, strings 3–6. This is one continuous 165.8 s performance with no resets and no selection among multiple attempts. The audio comes from simulated contacts. Its score uses a different task and evaluation from the seated, camera-driven left-hand test.</p>
+<p>C203 scored 112/136 pitches within ±50 ms and 130/136 within ±120 ms. The last 88 notes were correct. Open strings scored 31/31, middle finger 22/22, ring 28/29, index 41/44 and pinky 8/10. No neighboring string was picked. Median pick timing was −10 ms.</p><p><a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">Open the archived release ↗</a></p></template>
+</section>
+<section id="stress" data-name="Separate policy · Both hands" data-title="Seven simulated conditions at ¼ speed">
+<header><div class="kicker">¼ tempo · Both hands · Free guitar · Simulation</div><h2>Fretting averaged 98 of 105 holds across offsets</h2></header>
+<div class="tabs" role="group" aria-label="Stress condition filter">
+<button aria-pressed="true" data-stress="all">All 7</button><button aria-pressed="false" data-stress="offset">±10 mm</button><button aria-pressed="false" data-stress="hw">Limits &amp; delay</button>
+</div>
+<div class="stress-tbl-wrap">
       <table class="stress-tbl" id="mario-stress-table" aria-label="7-condition stress test results">
         <thead>
           <tr>
             <th>Condition</th>
             <th>Left holds</th>
-            <th>Right clean / sync</th>
-            <th>Guitar max disp</th>
+            <th>Picks / synced</th>
+            <th>Peak motion</th>
             <th>C203 pitch</th>
           </tr>
         </thead>
@@ -283,11 +403,11 @@ footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display
             <td class="mut">—</td>
           </tr>
           <tr data-grp="offset" class="hl">
-            <th>±10 mm mean <span class="badge-mini blue">5.6× AprilTag</span></th>
+            <th>±10 mm mean </th>
             <td class="strong-sim">98.0 / 105 (93.3%)</td>
             <td>136 / 136 · 129.6</td>
             <td>15.8 mm max</td>
-            <td class="mut">No drop at ±1 cm</td>
+            <td class="mut">—</td>
           </tr>
           <tr data-grp="hw">
             <th>Wuji soft limits</th>
@@ -297,7 +417,7 @@ footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display
             <td class="strong-ok">127 / 136 (93.4%)</td>
           </tr>
           <tr data-grp="hw" class="hl">
-            <th>Limits + 30 ms delay <span class="badge-mini">Sim2Real</span></th>
+            <th>Limits + 30 ms delay </th>
             <td class="strong-sim">97 / 105 (92.4%)</td>
             <td>136 / 136 · 128</td>
             <td>11.2 mm · 1.5°</td>
@@ -306,67 +426,147 @@ footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule);display
         </tbody>
       </table>
     </div>
-  </div>
+<p class="take">With soft limits and 30 ms delay, the left hand held <b>97/105</b> targets.</p>
+<template><p>The offset mean includes the nominal condition and initial offsets of ±5 and ±10 mm. The test moved the physical guitar model for one second and released it. The policy received pose from the simulator. A separate pose-bias option was off in all seven conditions. Robustness to an inaccurate camera estimate remains untested here.</p><p>A hold requires at least 50 continuous ms of qualifying finger and fret contact in its scoring window. The seated test scores the prescribed finger on the beat. Each row gives left-hand holds, clean right-hand picks and the synchronized subset, peak guitar displacement and rotation, and pitch from simulated C203 audio when available. A dash indicates a missing pitch evaluation. Under limits and delay, the fret-wire criterion counted 130 correct notes while audio counted 119.</p><p><a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">Open the archived release ↗</a></p></template>
 </section>
-
-<details style="margin-top:22px"><summary>Setup &amp; archive</summary>
-<p><strong>Training:</strong> From scratch, 36 PPO updates (4,096 worlds/update, 4×RTX PRO 6000), free guitar + <code>handsysid_wh2_1116.json</code>, 10 kHz MuJoCo.</p>
-<p><strong>Eval:</strong> Continuous 165.8 s (<code>K = 1</code>, 0 resets). C203 audio synthesized purely from simulated contact forces (112/136 ±50 ms, 130/136 ±120 ms; 31/31 open, 22/22 M, 28/29 R, 41/44 I, 8/10 P).</p>
-<p><strong>Release:</strong> <a href="https://github.com/ToberJ/dexterous-guitar/releases/tag/milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17">milestone-mario-quarter-speed-de14-ck36-98of105-2026-12-17 ↗</a></p>
-</details>
-</section>
-
-<footer>
-  <a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png" download="AprilTag-real-vs-sim.png">Download AprilTag figure (2560 × 1440)</a>
-  <a href="../assets/guitar-hub/apriltag-1218/mario_de14_quarter_full166s_actual_audio.mp4" download="Mario-1quarter-DE14-ck36-actual-audio.mp4">Download Mario 1/4× video (23 MB)</a>
-  <a href="#apriltag">Back to top ↑</a>
-  <a href="../index.html">Back to the hub</a>
-</footer>
-<noscript><p>Open the meeting figure and MP4 video for the full comparison. Interactive controls require JavaScript.</p></noscript>
 </main>
+<footer><div id="progress"></div><span id="count">01 / 16</span><span id="section">Hardware</span><button class="back push" id="prev">← Back</button><button class="next" id="nextBtn">Next →</button></footer>
+</div>
+<dialog id="detail" aria-labelledby="dlgTitle"><div class="line"><h3 id="dlgTitle">Details</h3><button id="close" class="pill">Close</button></div><div id="dlgBody"></div></dialog>
+<div id="announce" class="sr" aria-live="polite"></div>
 <script>
-const measured={"opencv":{"real":[[0.858156,0.555816,0.524466,0.867702,1.517236,0.781889,0.845957,0.434874],[0.298783,0.191704,0.309739,0.213968,0.22996,0.460191,0.401325,0.143903],[1.770188,0.625355,1.76068,1.443887,1.946504,2.354474,2.617785,0.416957]],"sim":[[0.048284,0.019728,0.045014,0.021651,0.034023,0.032329,0.038833,0.098614],[0.056146,0.051772,0.05293,0.049924,0.051631,0.071924,0.039168,0.068698],[0.295645,0.294359,0.174082,0.32767,0.312364,0.441515,0.301047,0.066224]]},"pupil":{"real":[[0.827923,0.486975,0.50231,0.720259,1.436419,0.858691,0.94231,0.318383],[0.311732,0.192265,0.347314,0.24056,0.216333,0.46823,0.424948,0.13474],[1.729455,0.645279,1.824282,1.410257,1.763011,2.279911,2.608228,0.307941]],"sim":[[0.03121,0.03247,0.00909,0.013929,0.045226,0.039915,0.039105,0.01788],[0.037569,0.027647,0.022534,0.022567,0.063272,0.038503,0.039819,0.032048],[0.074163,0.056496,0.041546,0.099935,0.10359,0.097071,0.046429,0.035876]]},"dx":[0.005759554838576266,0.0074791876528346795,0.011796484649650408,0.018774303730763005,0.00603056959816442,0.0060467819506974906,0.0030161553461868404],"theta":[0.7720702490164723,1.6101804601380665,0.9989287414315146,6.443742300304515,7.774490900069901,7.9920290132807725,0.5373853281289279]};
-const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
-let mode='opencv', pose=0;
-const fmt=v=>v.toFixed(2);
-function select(i){
-  pose=i;
-  const name=i?'Movement '+i:'Reference';
-  $('#pair').style.setProperty('--y',(100*i/7)+'%');
-  $('#pair').setAttribute('aria-label',name+' view of the physical and rendered tags');
-  $('#viewtext').textContent=i?name+' · '+measured.dx[i-1].toFixed(1)+' mm / '+measured.theta[i-1].toFixed(1)+'°':'Reference · 24.7 cm from camera';
-  all('[data-pose]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pose==i));
-  const m=measured[mode];
-  $('#status').textContent=i?name+'   ·   Real '+fmt(m.real[2][i])+' mm   /   Simulation '+fmt(m.sim[2][i])+' mm':'RMS across all seven movements   ·   Real '+fmt(m.real[2][0])+' mm   /   Simulation '+fmt(m.sim[2][0])+' mm';
+const d={"lateral":{"centers":{"1":{"radius_mm":262.62068,"pupil":{"values":[0.39163,1.2017,1.26634,1.76376,1.34676,1.59413,0.30789],"rms":1.23992,"max":1.76376,"lateral_max":1.13987},"opencv":{"values":[0.48981,1.40603,1.54698,2.08818,1.49986,1.7703,0.66583],"rms":1.45393,"max":2.08818,"lateral_max":1.3642}},"2":{"radius_mm":229.5994,"pupil":{"values":[0.39879,1.0926,1.19045,1.72232,1.26082,1.48591,0.31186],"rms":1.17298,"max":1.72232,"lateral_max":0.96775},"opencv":{"values":[0.49891,1.28208,1.45327,2.01012,1.3845,1.63007,0.63393],"rms":1.36387,"max":2.01012,"lateral_max":1.17479}}},"pupil":{"means":{"overall":{"rms":0.60408,"max":1.13965}},"frames":{"overall":{"rms":0.60545,"max":1.17355}}},"opencv":{"means":{"overall":{"rms":0.81855,"max":1.36397}},"frames":{"overall":{"rms":0.82254,"max":1.52271}}}},"vision":{"opencv":{"real":{"center_mm":{"rms":0.85816,"max":1.51724,"values":[0.55582,0.52447,0.8677,1.51724,0.78189,0.84596,0.43487]},"angle_deg":{"rms":0.29878,"max":0.46019,"values":[0.1917,0.30974,0.21397,0.22996,0.46019,0.40133,0.1439]},"proxy_mm":{"rms":1.77019,"max":2.61778,"values":[0.62536,1.76068,1.44389,1.9465,2.35447,2.61778,0.41696]}},"sim":{"center_mm":{"rms":0.04828,"max":0.09861,"values":[0.01973,0.04501,0.02165,0.03402,0.03233,0.03883,0.09861]},"angle_deg":{"rms":0.05615,"max":0.07192,"values":[0.05177,0.05293,0.04992,0.05163,0.07192,0.03917,0.0687]},"proxy_mm":{"rms":0.29564,"max":0.44152,"values":[0.29436,0.17408,0.32767,0.31236,0.44152,0.30105,0.06622]}}},"pupil":{"real":{"center_mm":{"rms":0.82792,"max":1.43642,"values":[0.48698,0.50231,0.72026,1.43642,0.85869,0.94231,0.31838]},"angle_deg":{"rms":0.31173,"max":0.46823,"values":[0.19227,0.34731,0.24056,0.21633,0.46823,0.42495,0.13474]},"proxy_mm":{"rms":1.72945,"max":2.60823,"values":[0.64528,1.82428,1.41026,1.76301,2.27991,2.60823,0.30794]}},"sim":{"center_mm":{"rms":0.03121,"max":0.04523,"values":[0.03247,0.00909,0.01393,0.04523,0.03992,0.0391,0.01788]},"angle_deg":{"rms":0.03757,"max":0.06327,"values":[0.02765,0.02253,0.02257,0.06327,0.0385,0.03982,0.03205]},"proxy_mm":{"rms":0.07416,"max":0.10359,"values":[0.0565,0.04155,0.09993,0.10359,0.09707,0.04643,0.03588]}}}},"trace":[0.0,0.08,0.08,-0.13,-0.11,-0.14,-0.04,-0.14,-0.47,-0.8,-0.56,-0.15,-0.15,-0.77,-1.32,-1.55,-1.74,-2.04,-2.85,-3.37,-4.51,-5.92,-6.77,-7.99,-10.01,-10.69,-11.15,-12.58,-13.81,-17.5,-18.21,-18.6,-20.12,-20.71,-21.77,-23.02,-23.95,-24.99,-25.8,-25.69,-26.02,-25.8,-26.01,-25.81,-26.01,-25.77,-26.05,-25.89,-25.58,-23.52,-22.06,-21.98,-21.82,-21.65,-21.77,-21.62,-22.21,-23.04,-24.32,-25.58,-26.81,-27.45,-27.9,-27.84,-28.08,-28.2,-27.89,-28.14,-27.95,-28.02,-27.95,-27.77,-27.81,-27.85,-27.74,-27.49,-27.17,-27.12,-26.77,-26.95,-26.79,-27.01,-27.06,-27.36,-27.0,-27.12,-27.0,-26.98,-26.97,-26.66,-26.84,-26.63,-26.37,-26.12,-25.77,-25.51,-25.45,-25.56,-25.79,-26.1,-26.3,-26.29,-26.26,-26.09,-25.82,-26.07,-26.18,-26.3,-26.57,-26.83,-26.79,-26.39,-26.04,-25.69,-25.38,-25.4,-25.85,-26.05,-26.37,-26.94,-27.22,-27.21,-26.91,-26.58,-26.27,-26.11,-26.29,-26.39,-27.05,-27.31,-27.35,-27.27,-27.23,-26.74,-26.24,-26.37,-26.81,-26.99,-26.94,-26.68,-27.29,-26.98,-27.06,-27.0,-26.68,-27.13,-27.36,-27.39,-27.0,-27.13,-27.34,-27.02,-27.05,-26.5,-26.83,-27.31,-27.35,-27.17,-26.89,-27.3,-26.82,-27.1,-27.31,-27.12,-27.61,-26.9,-26.69,-27.49,-26.76,-27.44,-27.56,-27.44,-28.25,-27.51,-28.25,-27.44,-27.89,-27.84,-27.67,-28.17,-27.72,-28.08,-27.84,-27.72,-27.83,-27.61,-27.88,-27.8,-27.82,-27.98,-27.75,-27.61,-27.8,-28.0,-28.04,-27.92,-27.84,-27.62,-27.22,-27.44,-27.73,-27.73,-27.96,-27.64,-27.44,-27.39,-27.5,-27.79,-27.73,-27.5,-27.31,-27.03,-27.23,-27.26,-27.45,-27.52,-27.33,-27.14,-27.02,-27.14,-27.31,-27.32,-27.32,-27.08,-26.96,-27.14,-27.33,-27.43,-27.39,-27.08,-26.9,-27.0,-27.29,-27.43,-27.17,-26.92,-26.82,-27.01,-27.2,-27.28,-27.26,-27.04,-26.77,-26.88,-27.16,-27.34,-27.17,-27.01,-26.67,-26.79,-27.12,-27.42,-27.62,-27.48,-27.1,-27.08,-27.06,-27.47,-27.43,-27.22,-27.05,-26.91,-26.81,-27.01,-27.32,-27.38,-27.14,-26.87,-26.7,-26.91,-27.51,-27.96,-28.1,-28.2,-28.42,-28.6,-28.85,-29.05,-29.07,-29.04,-29.06,-28.75,-28.98,-28.96,-29.49,-30.28,-30.96,-31.94,-32.27,-32.34,-31.76,-31.38,-31.35,-31.16,-31.56,-31.69,-31.66,-31.23,-30.53,-30.12],"shift":[5.75955,7.47919,11.79648,18.7743,6.03057,6.04678,3.01616],"tilt":[0.77207,1.61018,0.99893,6.44374,7.77449,7.99203,0.53739],"run":{"fixed":{"n":105,"hits":[1,1,1,1,1,1,1,0,1,0,0,1,1,1,1,1,1,1,0,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"beat":[6.0,8.7,15.9,21.3,24.0,27.6,28.5,33.0,33.9,35.7,36.6,40.2,41.1,44.7,50.1,52.8,56.4,57.3,61.8,62.7,64.5,65.4,69.0,69.9,75.3,76.2,77.1,78.0,81.6,82.5,83.4,85.2,86.1,87.0,89.7,90.6,91.5,92.4,96.0,97.8,98.7,104.1,105.0,105.9,106.8,110.4,111.3,112.2,114.0,114.9,115.8,118.5,121.2,123.9,132.9,133.8,134.7,135.6,139.2,140.1,141.0,142.8,143.7,144.6,147.3,148.2,149.1,150.0,153.6,155.4,156.3,161.7,162.6,163.5,164.4,168.0,168.9,169.8,171.6,172.5,173.4,176.1,178.8,181.5,188.7,189.6,191.4,193.2,194.1,196.8,198.6,203.1,204.0,205.8,207.6,208.5,217.5,218.4,220.2,222.0,222.9,225.6,227.4,236.4,239.1],"total":90,"after":58,"after_n":67,"held":88.00862,"clean":90,"wrist":5.02291,"eighth":0,"eighthN":6,"peak":121.28242,"peakAt":96.054,"over15":324,"travel":0.0321},"free":{"n":105,"hits":[1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"beat":[6.0,8.7,15.9,21.3,24.0,27.6,28.5,33.0,33.9,35.7,36.6,40.2,41.1,44.7,50.1,52.8,56.4,57.3,61.8,62.7,64.5,65.4,69.0,69.9,75.3,76.2,77.1,78.0,81.6,82.5,83.4,85.2,86.1,87.0,89.7,90.6,91.5,92.4,96.0,97.8,98.7,104.1,105.0,105.9,106.8,110.4,111.3,112.2,114.0,114.9,115.8,118.5,121.2,123.9,132.9,133.8,134.7,135.6,139.2,140.1,141.0,142.8,143.7,144.6,147.3,148.2,149.1,150.0,153.6,155.4,156.3,161.7,162.6,163.5,164.4,168.0,168.9,169.8,171.6,172.5,173.4,176.1,178.8,181.5,188.7,189.6,191.4,193.2,194.1,196.8,198.6,203.1,204.0,205.8,207.6,208.5,217.5,218.4,220.2,222.0,222.9,225.6,227.4,236.4,239.1],"total":16,"after":0,"after_n":67,"held":16.06345,"clean":12,"wrist":35.55358,"eighth":0,"eighthN":6,"peak":82.16251,"peakAt":86.884,"over15":464,"travel":102.44504}},"full":true};
+const $=selector=>document.querySelector(selector), all=selector=>[...document.querySelectorAll(selector)];
+const slides=all('#talk section'), modal=$('#detail'), free=d.run.free, fixed=d.run.fixed;
+const set=(s,v)=>$(s).textContent=v, note=(s,k,v)=>$(s+' template').content.querySelector(k).innerHTML=v;
+const nf=(n,k=2)=>n.toFixed(k), count=n=>String(n).padStart(2,'0');
+const rows=(r)=>r.map(([key,x,y])=>'<tr><th scope="row">'+key+'</th><td>'+x+'</td><td>'+y+'</td></tr>').join('');
+const result=d.vision.pupil.real;
+const mm2=x=>nf(x)+' mm',fretInfo=d.lateral.centers;
+$('#fretTable').innerHTML=rows([['Tag center',mm2(result.center_mm.rms),mm2(result.center_mm.max)],...[1,2].map(n=>['Fret '+n+' · '+nf(fretInfo[n].radius_mm/10,1)+' cm',mm2(fretInfo[n].pupil.rms),mm2(fretInfo[n].pupil.max)]),['40 cm example',mm2(result.proxy_mm.rms),mm2(result.proxy_mm.max)]]);
+const lateral=d.lateral.opencv.frames.overall;
+$('#latRms').innerHTML=nf(lateral.rms)+'<small> mm</small>';
+$('#latMax').innerHTML=nf(lateral.max)+'<small> mm</small>';
+note('#strings','#latRows','<table><thead><tr><th>Detector</th><th>Max · pose means</th><th>Max · single frame</th></tr></thead><tbody>'+rows([['pupil_apriltags','pupil'],['OpenCV','opencv']].map(([label,m])=>[label,mm2(d.lateral[m].means.overall.max),mm2(d.lateral[m].frames.overall.max)]))+'</tbody></table>');
+const grid=(ticks,y,unit)=>ticks.map(t=>'<line x1="61" y1="'+y(t)+'" x2="645" y2="'+y(t)+'" stroke="#d5dfe2"/><text x="47" y="'+(y(t)+7)+'" text-anchor="end">'+t+'</text>').join('')+unit;
+const svg=(label,content)=>'<svg viewBox="0 0 660 337" role="img" aria-label="'+label+'" fill="#485f6c" font-size="21">'+content+'</svg>';
+const ey=t=>267-t*76, mx=i=>61+584*i/(d.trace.length-1), my=t=>34-t*6.55;
+let bars=grid([0,1,2,3],ey,'<text x="17" y="16" font-size="19">mm</text>'), moves=[];
+for(let i=0;i<7;i++){
+ const x=103+83*i,t=result.center_mm.values[i],p=result.proxy_mm.values[i];
+ [[t,-25,'#ae411b'],[p,2,'#11629c']].forEach(([h,dx,c])=>bars+='<rect x="'+(x+dx)+'" y="'+ey(h)+'" width="23" height="'+(h*76)+'" rx="2" fill="'+c+'"><title>Move '+(i+1)+' · '+nf(h)+' mm</title></rect>');
+ bars+='<text x="'+x+'" y="294" text-anchor="middle">'+(i+1)+'</text>';
+ moves.push([i+1,nf(t)+' mm',nf(p)+' mm']);
 }
-function render(){
-  const m=measured[mode];
-  all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-  $('#detector').textContent=mode==='opencv'?'OpenCV is the detector used in the simulated policy tests.':'pupil_apriltags was used for the original hardware measurements.';
-  all('#apriltag-table tbody tr').forEach((tr,i)=>['real','sim'].forEach((s,j)=>tr.cells[j+1].textContent=fmt(m[s][i][0])+(i===1?'°':' mm')));
-  all('.group').forEach((g,j)=>{
-    g.setAttribute('aria-label','Movement '+(j+1)+', real '+fmt(m.real[2][j+1])+' mm, simulation '+fmt(m.sim[2][j+1])+' mm');
-    ['real','sim'].forEach(s=>{
-      const a=m[s][2][j+1],bar=g.querySelector('.'+s);
-      bar.style.height=(100*a/3)+'%';bar.querySelector('b').textContent=fmt(a);
-    });
-  });
-  select(pose);
-}
-for(let n=0;n<4;n++){
-  const el=document.createElement('div');el.className='tick';el.style.bottom=(n*100/3)+'%';el.innerHTML='<span>'+n+'</span>';$('#chart').prepend(el);
+bars+='<path d="M61 191 H645" stroke="#233b49" stroke-width="2.7" stroke-dasharray="7 5"/><text x="353" y="327" text-anchor="middle">Movement</text>';
+note('#precision','#errorsPlot',svg('Seven movements. Six of seven tag centers and two of seven offset points are within 1 mm.',bars));
+note('#precision','#perMove','<table><thead><tr><th>Move</th><th>Center</th><th>40 cm point</th></tr></thead><tbody>'+rows(moves)+'</tbody></table>');
+let trace=grid([0,-10,-20,-30],my,'')+'<polyline points="'+d.trace.map((v,i)=>nf(mx(i))+','+nf(my(v))).join(' ')+'" stroke="#ae411b" fill="none" stroke-linejoin="round" stroke-width="3"/>';
+for(let s=0;s<=10;s+=2)trace+='<text x="'+(61+58.4*s)+'" y="290" text-anchor="middle">'+s+'</text>';
+$('#motionPlot').innerHTML=svg('A handheld tag moved through 32.4 mm in depth over ten seconds.',trace+'<text x="353" y="327" text-anchor="middle">Time (s)</text>');
+let mode='pupil',pose=0;
+function refreshVision(){
+ const m=d.vision[mode], which=(side,k)=>nf(m[side][k].rms)+(k==='angle_deg'?'°':' mm');
+ $('#visionTable').innerHTML=rows([['Tag center','center_mm'],['Rotation','angle_deg'],['40 cm point','proxy_mm']].map(([name,k])=>[name,which('real',k),which('sim',k)]));
+ $('#pair').style.setProperty('--y',100*pose/7+'%');
+ set('#poseText',pose?'Move '+pose+' · '+nf(d.shift[pose-1],1)+' mm / '+nf(d.tilt[pose-1],1)+'° · Real center error '+nf(m.real.center_mm.values[pose-1])+' mm':'Reference pose · 24.7 cm from the camera');
+ all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ all('#poses button').forEach((b,i)=>b.setAttribute('aria-pressed',pose===i));
 }
 for(let i=0;i<8;i++){
-  const el=document.createElement('button');el.dataset.pose=i;el.textContent=i||'Ref';el.setAttribute('aria-label',i?'Movement '+i:'Reference');$('#poses').append(el);
-  if(!i)continue;
-  const g=document.createElement('button');g.className='group';g.dataset.pose=i;
-  g.innerHTML='<span class="bar real"><b></b></span><span class="bar sim"><b></b></span><span class="num">'+i+'</span>';
-  $('#bars').append(g);
+ let b=document.createElement('button');b.textContent=i||'Ref';b.ariaLabel=i?'Movement '+i:'Reference pose';
+ b.onclick=()=>{pose=i;refreshVision()};$('#poses').append(b);
 }
-all('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()});
-all('[data-pose]').forEach(b=>b.onclick=()=>select(Number(b.dataset.pose)));
-render();
-
+all('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;refreshVision()});refreshVision();
+all('.runInfo').forEach(el=>el.textContent=d.full?'Full score · 248.7 s':'First 171 of 248.7 s');
+for(let name of ['free','fixed']){
+ const r=d.run[name];
+ $('#'+name+'Hits').innerHTML=r.total+'<small> / '+r.n+'</small>';
+ const ticks=r.hits.map((v,i)=>'<span class="'+(v?'on':'')+'" title="'+nf(r.beat[i],1)+' s · '+(v?'Hit':'Miss')+'"></span>').join('');
+ $('#beats').insertAdjacentHTML('beforeend','<div class="beatline"><b>'+(name==='free'?'Free':'Fixed')+'</b><div class="hits" role="img" aria-label="'+r.total+' of '+r.n+' targets hit" style="grid-template-columns:repeat('+r.n+',1fr)">'+ticks+'</div></div>');
+}
+$('#after').innerHTML='From the shift at 96 s · Free <b>'+free.after+'/'+free.after_n+'</b> · Fixed <b>'+fixed.after+'/'+fixed.after_n+'</b>';
+note('#policy','#sample',d.full?'Full 248.7-second runs. We scored all 105 fretted targets and excluded 31 open-string notes.':'Interim result. The first 171 seconds of both runs include 78 of the 105 fretted targets. We scored each target only if its beat occurred within the recorded interval.');
+note('#policy','#audit','We replayed the archived sensor inputs for '+(d.full?'4,974':'3,423')+' policy updates per condition and reproduced the recorded joint commands exactly.');
+const mm=x=>nf(x,x<1?3:1)+' mm',pct=x=>nf(x,1)+'%';
+$('#tracking').innerHTML=rows([['Peak fret drift',mm(free.travel),mm(fixed.travel)],['Mean wrist error',mm(free.wrist),mm(fixed.wrist)],['Hold time',pct(free.held),pct(fixed.held)]]);
+$('#fret8').innerHTML='Fret 8 hits · Free <b>'+free.eighth+'/'+free.eighthN+'</b> · Fixed <b>'+fixed.eighth+'/'+fixed.eighthN+'</b>';
+note('#motion','#clean','On-beat hits without extra contact totaled '+free.clean+' of '+free.n+' with the guitar free and '+fixed.clean+' of '+fixed.n+' with it fixed.');
+note('#next','#force','Across the evaluated interval, peak simulated contact was '+nf(free.peak,1)+' N free and '+nf(fixed.peak,1)+' N fixed. Contact exceeded 15 N for a cumulative '+free.over15+' ms and '+fixed.over15+' ms respectively.');
+const videos=all('#compare video'), [master,other]=videos, start=93.52;
+let anim=0, playing=false, playID=0;
+function clipClock(t){
+ const s=nf(start+t);$('#seek').value=s;set('#time',s+' s');
+}
+function stopClips(){
+ playID++;playing=false;cancelAnimationFrame(anim);videos.forEach(v=>v.pause());set('#play','Play both');
+}
+function seekTime(t){
+ const sec=Math.max(0,Math.min(15,t-start));
+ videos.forEach(v=>{v.currentTime=sec});clipClock(sec);
+}
+function frame(){
+ if(!playing)return;
+ if(videos.some(v=>v.ended)){stopClips();clipClock(15);return}
+ if(!master.seeking&&!other.seeking&&master.readyState>=2&&other.readyState>=2&&Math.abs(master.currentTime-other.currentTime)>.10)other.currentTime=master.currentTime;
+ clipClock(master.currentTime);anim=requestAnimationFrame(frame);
+}
+$('#play').onclick=async()=>{
+ if(playing){stopClips();return}
+ if(master.ended||master.currentTime>=14.96)seekTime(start);
+ const run=++playID;playing=true;set('#play','Pause both');
+ try{await Promise.all(videos.map(v=>v.play()));if(run===playID)frame()}
+ catch(e){if(run===playID){stopClips();set('#clipNote','Playback unavailable. Open either clip with Enlarge.')}}
+};
+videos.forEach(v=>v.onended=()=>{stopClips();clipClock(15)});
+$('#seek').oninput=e=>seekTime(Number(e.target.value));
+all('[data-at]').forEach(b=>b.onclick=()=>{stopClips();seekTime(Number(b.dataset.at))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopClips()});
+let pos=0;
+function go(i,write=true){
+ i=Math.max(0,Math.min(slides.length-1,i));
+ if(slides[i].id!=='compare'&&playing)stopClips();
+ if(slides[i].id!=='mario-quarter')$('#mario-video').pause();
+ pos=i;
+ const slide=slides[i];
+ slides.forEach(s=>s.classList.toggle('active',s===slide));
+ $('#talk').scrollTop=0;$('#talk').scrollLeft=0;
+ document.documentElement.style.setProperty('--accent',i<6?'var(--a)':i===6||i>=14?'var(--b)':'var(--teal)');
+ $('#progress').style.width=(i+1)/slides.length*100+'%';
+ set('#section',slide.dataset.name);set('#count',count(i+1)+' / '+slides.length);
+ $('#prev').disabled=i===0;set('#nextBtn',i===slides.length-1?'Restart ↺':'Next →');
+ set('#announce','Slide '+(i+1)+' of '+slides.length+'. '+slide.dataset.title);
+ if(write&&location.hash!=='#'+slide.id)history.replaceState(null,'','#'+slide.id);
+}
+function followURL(){let id=location.hash.slice(1);if(id==='apriltag')id='accuracy';go(slides.findIndex(s=>s.id===id),false)}
+window.addEventListener('hashchange',followURL);followURL();
+$('#prev').onclick=()=>go(pos-1);$('#nextBtn').onclick=()=>go(pos===slides.length-1?0:pos+1);
+function popup(title,body){
+ stopClips();$('#mario-video').pause();set('#dlgTitle',title);$('#dlgBody').replaceChildren(body);modal.showModal();modal.scrollTop=0;
+}
+$('#menu').onclick=()=>{
+ let contents=document.createElement('div');contents.id='contents';
+ slides.forEach((s,i)=>{
+ const b=document.createElement('button');b.innerHTML='<small>'+count(i+1)+'</small>'+s.dataset.title;
+ b.setAttribute('aria-current',pos===i);b.onclick=()=>{modal.close();go(i)};contents.append(b)
+ });popup('Contents',contents)
+};
+$('#notesBtn').onclick=()=>popup(slides[pos].dataset.title,slides[pos].querySelector('template').content.cloneNode(true));
+$('#close').onclick=()=>modal.close();
+modal.addEventListener('click',e=>{if(e.target===modal){const b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close()}});
+$('#fullscreen').hidden=!document.fullscreenEnabled;
+$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#fullscreen').hidden=true}};
+document.onfullscreenchange=()=>set('#fullscreen',document.fullscreenElement?'Exit full screen':'Full screen');
+document.addEventListener('keydown',e=>{
+ if(modal.open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select,video'))return;
+ const key=e.key;
+ if(key===' '&&e.target.closest('button,a'))return;
+ let where=({ArrowRight:pos+1,PageDown:pos+1,' ':pos+1,ArrowLeft:pos-1,PageUp:pos-1,Home:0,End:slides.length-1})[key];
+ if(where===undefined)return;e.preventDefault();go(where);
+});
+let finger=null;
+$('#talk').addEventListener('touchstart',e=>{finger=e.touches.length===1&&!e.target.closest('button,a,video,input')?e.touches[0]:null},{passive:true});
+$('#talk').addEventListener('touchend',e=>{if(!finger||!e.changedTouches.length)return;let t=e.changedTouches[0],dx=t.clientX-finger.clientX,dy=t.clientY-finger.clientY;finger=null;if(Math.abs(dx)>55&&Math.abs(dx)>1.6*Math.abs(dy))go(pos+(dx<0?1:-1))},{passive:true});
 /* Mario 1/4x interactive chapter jump + stress-table filter */
 const vid=$('#mario-video');
 const chapBtns=all('#mario-chapters button');
@@ -392,5 +592,4 @@ all('[data-stress]').forEach(b=>b.onclick=()=>{
   });
 });
 </script>
-</body>
-</html>
+</body></html>
