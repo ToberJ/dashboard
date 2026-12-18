@@ -171,20 +171,26 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 @media print{#reader nav{display:none}#reader{padding:0}#reader article{padding:13px 0}#reader p.speech{font-size:14pt}#reader h2{font-size:16pt}}
 @media screen{#reader{padding-bottom:0}#reader article:last-child{min-height:calc(100dvh - 88px);border-bottom:none}}
 #reader .speech,#detail .speech{line-height:1.72;letter-spacing:.01em;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+#detection .testname{font-weight:650;font-size:clamp(15px,min(1.65vw,2.65vh),29px)}
+#detection .conditions{margin-top:1.05em;line-height:1.6}
+#detection td{white-space:nowrap}
+@media(max-width:720px) and (orientation:portrait){#detection{gap:14px}#detection .equal{gap:14px}#detection .conditions{margin-top:.6em;line-height:1.4}#detection th,#detection td{padding:.36em .2em}#detection .chart{padding:9px}#detection .testname{font-size:clamp(13px,3.9vw,18px)}#detection .take{font-size:clamp(14px,3.8vw,18px)}}
+@media(max-width:365px) and (orientation:portrait){#detection h2{font-size:25px}#detection{gap:10px}#detection .equal{gap:11px}#detection .fine,#detection figcaption{font-size:12px}}
+@media(max-height:600px) and (orientation:landscape){#detection .testname{font-size:13px}#detection .conditions{margin-top:.3em}}
 </style></head>
 <body><div id="frame">
 <nav><a href="../index.html">← Hub</a><span class="update"><span class="wide">Dexterous Guitar · </span>Dec 18 Update</span><button id="menu" class="push">Contents</button><button id="scriptBtn">Script</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
 <main id="talk">
 <section id="accuracy" class="active" data-name="Hardware" data-title="Real AprilTag accuracy">
-<header><div class="kicker">G1 hardware · Dec 17 measurements · 8 poses near 25 cm</div><h1>Millimeter-scale tracking with AprilTag</h1></header>
+<header><div class="kicker">G1 hardware · Dec 17 · Two board tests</div><h1>Can AprilTag guide the fingers to the strings?</h1></header>
 <div class="body">
 <div class="stats">
- <div class="stat"><div class="hero orange">0.83<small> mm</small></div><p>Tag center · relative RMS error</p></div>
- <div class="stat"><div class="hero">1.44<small> mm</small></div><p>Largest tag-center error in 7 moves</p></div>
+ <div class="stat"><div class="hero orange">0.83<small> mm</small></div><p>Near 25 cm · 7 moves after alignment</p></div>
+ <div class="stat"><div class="hero">5.57<small> mm</small></div><p>25–55 cm · 10 different poses</p></div>
 </div>
 <figure><img class="realpic" src="../assets/guitar-hub/real-1217/d435-detection.webp" alt="Actual RGB image from the G1 head camera showing the AprilTag on the guitar"><figcaption>G1 head camera · RealSense D435i · 80 mm tag</figcaption></figure>
 </div>
-<p class="take"><b>Useful for tracking guitar motion.</b> Fingertip accuracy within ±1 mm remains unverified.</p>
+<p class="take">Both numbers measure <b>3D tag-center error (RMS)</b>. Finger placement still needs a real test.</p>
 <template><p><b>Meeting summary</b></p><p>We can use AprilTag to track small guitar movements. In our close-range test, relative error at the tag center was 0.83 mm RMS and peaked at 1.44 mm. We still need to validate fingertip placement on the actual strings.</p><p>We measured changes in pose at a starting distance of 24.7 cm. After one baseline alignment, seven small movements gave a 3D tag-center RMS error of 0.83 mm and a rotation RMS error of 0.31°. The largest center error was 1.44 mm.</p><p>The 40 cm test point is a calculation from the measured pose. It includes both translation and rotation. Its RMS error was 1.73 mm, with a maximum of 2.61 mm. The actual distance to a fret depends on the mount and fret number.</p><p>The photo shows the tag on the guitar. The accuracy numbers come from a separate rigid board test. We have yet to measure the fingertip’s lateral error on the physical guitar.</p></template>
 </section>
 <section id="method" data-name="Hardware" data-title="Close-range measurement">
@@ -200,12 +206,12 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <template><p>The head camera saw an 80 mm tag and an A4 ChArUco board attached to the same panel. The tag was 24.7 cm away at the start. We used the same 12 board corners at all eight poses. We averaged ten frames per pose and used the first pose to establish the fixed board-to-tag transform.</p><p>For each move, we compared the AprilTag estimate with the pose predicted from the board. Both estimates use the same camera. The board has its own uncertainty, and the alignment removes a constant offset. This measures relative tracking near the working position.</p><p>We used pupil_apriltags with tag36h11, ID 0. The static, shake and wide-range tests used separate captures.</p></template>
 </section>
 <section id="precision" data-name="Hardware" data-title="Tag, first fret and second fret">
-<header><div class="kicker">Seven real moves · 3D error at different points</div><h2>How far does the error carry along the neck?</h2></header>
+<header><div class="kicker">After alignment · 7 small moves · Model projection</div><h2>How much did the estimated fret positions drift?</h2></header>
 <div class="body">
 <div><div class="hero orange">0.31<small>°</small></div><p class="sub">RMS rotation error</p><p class="sub">A small tilt matters more at a distance.</p></div>
 <div><table><thead><tr><th>Point</th><th>RMS</th><th>Max</th></tr></thead><tbody id="fretTable"></tbody></table><p class="fine">Distances from tag center · Fret locations from the guitar model</p></div>
 </div>
-<p class="take"><b>2.61 mm</b> was the largest error at a hypothetical 40 cm offset. The first fret is closer.</p>
+<p class="take">These estimates <b>exclude any starting offset</b>. At a 40 cm test point, the largest error was 2.61 mm.</p>
 <template><p>The actual board test measured relative tag pose. We used the guitar model to calculate where the centers of frets 1 and 2 would land under that pose error. The 40 cm example uses a separate point along the tag’s local X axis. No physical rod or fingertip was measured.</p><p>Six of seven tag centers were within 1 mm. At 40 cm, two were within 1 mm, five within 2 mm and all seven within 3 mm. The largest error occurred on move 6.</p><div class="chart"><div class="legend"><span class="orange">Tag center</span><span class="blue">40 cm example</span></div><div id="errorsPlot"></div></div><p>Each pair of bars shows one movement relative to the same initial pose. Orange gives the 3D error at the tag center. Blue gives the distance between predicted and reference positions of a point 400 mm along the tag’s local X axis.</p><div id="perMove"></div><p>At a 400 mm radius, 0.31° of perpendicular rotation alone gives about 2.2 mm of displacement. The measured point error also depends on the axis of rotation and translation. The seated model places the first fret center about 263 mm from the tag.</p><p>Counts describe these seven measurements only. The target tolerance for pressing is lateral, while these distances are 3D.</p></template>
 </section>
 <section id="strings" data-name="String spacing" data-title="Risk of reaching the next string">
@@ -230,36 +236,24 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <text x="310" y="273" font-weight="650">7.2 mm center to center</text>
 </g></svg></div><figcaption>Illustration · Modeled string spacing spans 7.2–8.4 mm.</figcaption></figure>
 </div>
-<p class="take">The projected error stayed under <b>2 mm</b>. Mounting offset, finger width and arm error still matter.</p>
+<p class="take"><b>1.52 mm</b> covers relative motion only. We still need to measure where the finger lands.</p>
 <template><p>We applied each real board-pose residual to the nominal guitar mount and string centers at the 13 distinct string and fret combinations in Mario. We measured the sideways component parallel to the fret wire. Seven moves give seven pose comparisons, with ten frames per pose. The 13 locations share those same errors.</p><div id="latRows"></div>
 <p>The policy uses an OpenCV tag detector. For the single-frame check, each of 70 real images was compared with its pose’s averaged board reference after one initial alignment. The seven poses were held for capture. This does not measure dynamic lag or robot placement accuracy.</p>
 <p>The sketch shows a hypothetical 3 mm shift toward a neighbor. With a 7.2 mm gap, the midpoint is 3.6 mm away. A fingertip has width and can contact both strings before its center reaches the midpoint.</p>
 <p>All numbers assume a rigid, correctly registered mount. A constant camera or mount bias may cancel in the relative test. Hardware verification needs an independent measure of lateral fingertip placement.</p></template>
 </section>
-<section id="detection" data-name="Hardware" data-title="Detection and jitter">
-<header><div class="kicker">Hardware · Visibility and repeatability</div><h2>We detected the tag in every test frame</h2></header>
-<div class="body">
-<div class="stats">
- <div class="stat"><div class="hero orange">700<small> / 700</small></div><p>100 still + 600 in motion</p></div>
- <div class="stat"><div class="hero">0.06<small> mm</small></div><p>Static jitter equivalent at 40 cm</p></div>
-</div>
-<figure><div class="chart"><p class="fine">Change in tag depth (mm)</p><div id="motionPlot"></div></div><figcaption>One handheld trial · 300 frames · 30 Hz</figcaption></figure>
-</div>
-<p class="take">The tag moved <b>32.4 mm</b> in depth. The camera kept tracking it.</p>
-<template><p>The first capture had 100 stationary frames. Two more captures had 300 frames each while the guitar was moved by hand. All 700 frames returned a detection. The trace shows the measured motion relative to the first frame in one trial.</p><p>At rest we measured 0.009° RMS angular jitter. At 40 cm that corresponds to 0.06 mm. A separate vibration recording gave 0.33 mm equivalent jitter. The motion-fit residual was 0.06–0.17 mm. These describe repeatability. A stable estimate can still have a systematic offset.</p><p>Finger occlusion during real playing remains untested.</p></template>
-</section>
-<section id="calibration" data-name="Hardware" data-title="Calibration across distances">
-<header><div class="kicker">Separate test · 10 poses · 25–55 cm</div><h2>How accurate was the separate 10-pose test?</h2></header>
+<section id="detection" data-name="Hardware" data-title="Tracking and position error">
+<header><div class="kicker">AprilTag · Real camera · Dec 17</div><h2>We tracked all 600 frames. How accurate was it?</h2></header>
 <div class="equal">
-<div><table><thead><tr><th>RMS error</th><th>Factory</th><th>Calibrated</th></tr></thead><tbody>
-<tr><th>Reprojection</th><td>0.50 px</td><td>0.31 px</td></tr>
-<tr><th>Rotation</th><td>0.73°</td><td>0.42°</td></tr>
-<tr><th>Position</th><td>5.97 mm</td><td>5.57 mm</td></tr>
-</tbody></table></div>
-<figure><img class="realpic" src="../assets/guitar-hub/real-1217/board-wide.webp" alt="Wide-range camera view of the calibration board and tag"><figcaption>ChArUco board · Tag distances from 25 to 55 cm</figcaption></figure>
+<div><p class="testname">Two board tests · 3D tag-center error</p>
+<table><thead><tr><th>Test</th><th>RMS</th><th>Max</th></tr></thead><tbody>
+<tr><th>Near 25 cm</th><td>0.83 mm</td><td>1.44 mm</td></tr>
+<tr><th>25–55 cm</th><td>5.57 mm</td><td>9.73 mm</td></tr>
+</tbody></table><p class="fine conditions">Near · 7 small moves from an aligned start<br>Wide · 10 poses at different distances and angles</p></div>
+<figure><div class="chart"><p class="testname">Tag depth (mm) · 300/300 in each shake test</p><div id="motionPlot"></div></div><figcaption>0.06–0.17 mm scatter per axis · Dynamic accuracy unverified</figcaption></figure>
 </div>
-<p class="take">Calibration improved rotation. Position error still reached <b>9.73 mm</b>.</p>
-<template><p>We calibrated the D435i color camera using 40 selected views. The fitted focal lengths were 914.55 and 912.68 px. The principal point was (650.94, 378.42) px. The radial coefficients were 0.14045 and −0.27766.</p><p>Reprojection error measures the image fit on the calibration set. The rotation and position rows use ten separate rigid-panel poses. We measured the spread around a single fitted board-to-tag transform. The ChArUco reference contributes uncertainty.</p><p>The 5.57 mm result spans a wider range of distances and viewing angles than the seven small movements at 24.7 cm. Neither test establishes absolute accuracy in the robot’s pelvis frame.</p></template>
+<p class="take"><b>Even perfect tracking preserves a starting offset.</b> We still need to check where the finger lands on frets 1 and 2.</p>
+<template><p>In two shake tests, we measured 0.06–0.17 mm of per-axis scatter around the fitted curve. There was no independent measure of the moving guitar’s true position.</p><p>The first capture had 100 stationary frames. Two more captures had 300 frames each while the guitar was moved by hand. All 700 frames returned a detection. The trace shows the measured motion relative to the first frame in one trial.</p><p>At rest we measured 0.009° RMS angular jitter. At 40 cm that corresponds to 0.06 mm. A separate vibration recording gave 0.33 mm equivalent jitter. We fit a cubic curve to seven consecutive frames and compared the middle reading with the fitted point. The residual standard deviations along x, y and z were 0.064, 0.086 and 0.165 mm in one recording and 0.073, 0.059 and 0.089 mm in the other. These numbers measure smoothness. They cannot reveal a constant bias or tracking delay. A stable estimate can still have a systematic offset.</p><p>Finger occlusion during real playing remains untested.</p><p><b>Why do these tests differ?</b></p><p>After calibration, reprojection RMS fell from 0.50 to 0.31 px. In the wider test, rotation RMS fell from 0.73° to 0.42° and translation RMS from 5.97 to 5.57 mm. The two board tests differ in pose range, visible corners and reference alignment. We cannot isolate distance as the cause. The 5.57 mm measures 3D tag-center disagreement, so it does not tell us the error toward the next string.</p><p>We calibrated the D435i color camera using 40 selected views. The fitted focal lengths were 914.55 and 912.68 px. The principal point was (650.94, 378.42) px. The radial coefficients were 0.14045 and −0.27766.</p><p>Reprojection error measures the image fit on the calibration set. The rotation and position rows use ten separate rigid-panel poses. We measured the spread around a single fitted board-to-tag transform. The ChArUco reference contributes uncertainty.</p><p>The 5.57 mm result spans a wider range of distances and viewing angles than the seven small movements at 24.7 cm. Neither test establishes absolute accuracy in the robot’s pelvis frame.</p><figure><img class="realpic" src="../assets/guitar-hub/real-1217/board-wide.webp" alt="ChArUco board and AprilTag in the wider pose test"><figcaption>One of the ten poses in the wide test</figcaption></figure></template>
 </section>
 <section id="vision" data-name="Camera comparison" data-title="Real and simulated images">
 <header><div class="kicker">Camera comparison · Same seven moves</div><h2>The simulated camera gives smaller errors</h2></header>
@@ -455,7 +449,7 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <template><p>The simulator recorded a 121.28 N contact on the wrong string during the shift. This is a simulated peak. The model’s contact stiffness and timing can affect its magnitude. We have no corresponding hardware force measurement.</p><p id="force"></p><p>Start with the unloaded lift. Then verify the camera-to-robot transform, tag mount and hand kinematics before hovering over known string and fret locations. Use an independent measurement of signed lateral error. Check repeated approaches and guitar placement changes before attempting contact.</p></template>
 </section>
 </main>
-<footer><div id="progress"></div><span id="count">01 / 17</span><span id="section">Hardware</span><button class="back push" id="prev">← Back</button><button class="next" id="nextBtn">Next →</button></footer>
+<footer><div id="progress"></div><span id="count">01 / 16</span><span id="section">Hardware</span><button class="back push" id="prev">← Back</button><button class="next" id="nextBtn">Next →</button></footer>
 </div>
 <dialog id="detail" aria-labelledby="dlgTitle"><div class="line"><h3 id="dlgTitle">Details</h3><button id="close" class="pill">Close</button></div><div id="dlgBody"></div></dialog>
 <div id="announce" class="sr" aria-live="polite"></div>
@@ -550,12 +544,11 @@ $('#seek').oninput=e=>seekTime(Number(e.target.value));
 all('[data-at]').forEach(b=>b.onclick=()=>{stopClips();seekTime(Number(b.dataset.at))});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!scriptMode)stopClips()});
 const speech={
-  "accuracy": "昨天我们用 G1 头上的相机，测了一下琴稍微动一动，AprilTag 能不能跟得上。距离大概 25 厘米的时候，标签中心的相对位置误差是 0.83 毫米 RMS。",
+  "accuracy": "我们想知道，机器人看一眼琴上的标签，能不能把手指放到正确的弦上？大家先看这两个数。起点对齐以后，跟踪小幅移动，误差不到一毫米。换一组远近和角度差别更大的姿势，就到了五点五七毫米。两个数说的都是标签中心，手指还得单独测。",
   "method": "我们把 AprilTag 和棋盘格贴在同一块板上，一起挪了七次。相机看棋盘算一次位置，再看标签算一次，两边一比就知道差多少。当然，棋盘这把尺子自己也有误差。",
-  "precision": "标签贴在琴身上，手按的地方却在琴颈上，所以角度看偏一点，传到远处就会放大。2.61 毫米是按 40 厘米举的例子。按我们这把琴的尺寸算，一品、二品最大大概偏 1.8 和 1.7 毫米。",
-  "strings": "担心按到隔壁弦，就得看手横着偏了多少。把实测数据放到琴的模型上算，横向最大偏差是 1.52 毫米。这里还没算支架装偏和手臂自己走偏的误差。",
-  "detection": "我们一共看了 700 帧，其中 600 帧是在用手晃琴，每一帧都找到了标签。这里的 0.06 毫米，说的是琴不动的时候读数有多稳。",
-  "calibration": "我们还把板放在远近不同的十个位置测了一遍。重新标定以后，角度准了不少，但位置最差还是偏了接近一厘米。所以前面说的毫米级精度，要限定在实际弹琴附近的小范围里。",
+  "precision": "手按的地方离标签有一段距离，角度看偏一点，到琴颈上就会放大。把这七次测到的偏差放进琴的模型里算，一品最多偏一点七六毫米，二品一点七二毫米。这里还没算起点本来就偏了多少。",
+  "strings": "两根弦大概隔八毫米，所以更关键的是，往隔壁弦的方向偏了多少。起点对齐后，我们用单帧画面推算，最大横向偏差是一点五二毫米。真手能不能落在弦上，还要把支架和手臂的误差一起测进去。",
+  "detection": "两次晃琴，六百帧都没跟丢。但没有同步量琴的真实位置，所以还不知道动起来有多准。左边是另外两组板测。先对齐起点，再小幅移动，差零点八三毫米。换十个远近、角度都不同的姿势，差五点五七毫米。如果起点就偏了，后面跟得再稳也可能按错弦。所以要在真琴上量手指落点。",
   "vision": "我们把刚才那七个动作搬进仿真，用同一个算法重新测。仿真里标签中心只差 0.03 毫米，真机是 0.83 毫米。所以只看仿真，会觉得相机比实际准很多。",
   "setup": "我们照着实验室的照片，把 G1 放到地上坐。两条腿都贴地，胯稍微往前，腰调回来，让上身保持直立。",
   "support": "琴放在腿上，背面直接靠着机器人的胸口，中间没有东西顶着。第一遍我们让琴自由活动，看看手一上去，琴会不会被带跑。",
@@ -567,7 +560,8 @@ const speech={
   "stress": "之前我们故意把琴往两边挪，最多挪一厘米，平均还能按住 105 个里面的 98 个。这里有个关键区别，琴摆偏了，policy 知道它偏到哪儿了。相机要是把位置报错了，那还得另外测。",
   "why": "我们把换把那一秒原样重放，只让左手和左臂碰不到琴，琴颈就几乎不动了。之前双手弹的时候，右前臂会帮忙压琴，接触力中位数大概 8 牛。这个力是做动作自然产生的。这次只跑左手，右臂停在旁边，这个支撑就没了。",
   "next": "下一步我们让两只手一起跑，看看右前臂能不能自然把琴稳住。真机这边先空手抬臂，再把手悬到琴弦上方，量一下到底偏了多少。因为仿真里还出现过一次碰错弦、瞬间到 121 牛的情况，这个要先查清楚。"
-},speechTitles=["AprilTag 到底有多准？", "这个误差是怎么测的？", "到了一品、二品，误差有多大？", "会不会按到隔壁弦？", "琴动起来会跟丢吗？", "换个距离还这么准吗？", "仿真和真机差多少？", "怎么复刻实验室的坐姿？", "琴是怎么放的？", "Policy 怎么知道琴和手在哪？", "固定琴身，能好多少？", "固定以后，具体好在哪？", "看看换把的视频", "之前的双手 Mario 弹得怎么样？", "琴摆偏一厘米也没事吗？", "到底是谁把琴推走了？", "下一步做什么？"];
+},speechTitles=["AprilTag 到底有多准？", "这个误差是怎么测的？", "起点对齐后，一、二品的位置会偏多少？", "会不会按到隔壁弦？", "晃琴没跟丢，为什么还会差近六毫米？", "仿真和真机差多少？", "怎么复刻实验室的坐姿？", "琴是怎么放的？", "Policy 怎么知道琴和手在哪？", "固定琴身，能好多少？", "固定以后，具体好在哪？", "看看换把的视频", "之前的双手 Mario 弹得怎么样？", "琴摆偏一厘米也没事吗？", "到底是谁把琴推走了？", "下一步做什么？"];
+if(location.hash==='#note-calibration')history.replaceState(null,'','#note-detection');
 const scriptMode=new URLSearchParams(location.search).get('script')==='1';
 function pageLink(id,reader){
  const u=new URL(location.href);
@@ -578,7 +572,7 @@ function openSpeech(){
  const slide=slides[pos],holder=document.createElement('div');
  const words=document.createElement('p');words.lang="zh-CN";words.className='speech';words.textContent=speech[slide.id];
  const more=document.createElement('a');more.href=pageLink('note-'+slide.id,true);
- more.textContent='查看 17 页完整讲稿';more.className='speechLink';
+ more.textContent='查看 '+slides.length+' 页完整讲稿';more.className='speechLink';
  holder.append(words,more);popup(count(pos+1)+'  ·  '+speechTitles[pos],holder);
 }
 $('#scriptBtn').onclick=openSpeech;
@@ -598,7 +592,7 @@ function go(i,write=true){
  set('#announce','Slide '+(i+1)+' of '+slides.length+'. '+slide.dataset.title);
  if(write&&location.hash!=='#'+slide.id)history.replaceState(null,'','#'+slide.id);
 }
-function followURL(){let id=location.hash.slice(1);if(id==='apriltag')id='accuracy';go(slides.findIndex(s=>s.id===id),false)}
+function followURL(){let id=location.hash.slice(1);if(id==='apriltag')id='accuracy';if(id==='calibration')id='detection';go(slides.findIndex(s=>s.id===id),false)}
 window.addEventListener('hashchange',followURL);followURL();
 $('#prev').onclick=()=>go(pos-1);$('#nextBtn').onclick=()=>go(pos===slides.length-1?0:pos+1);
 function popup(title,body){
