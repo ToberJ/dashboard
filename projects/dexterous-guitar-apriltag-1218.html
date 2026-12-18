@@ -157,9 +157,22 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 #visionTable tr:nth-child(2)>*{border-bottom:2px solid #a8beca}
 @media(max-width:720px){nav{gap:10px}nav .update{padding-left:.7em;font-size:13px}#vision td,#vision th{padding:.36em .16em}#vision .pair,#vision .labelrow{max-width:76%}}
 @media(max-width:360px){nav .update{font-size:12px}nav{gap:7px}nav button,nav a,#notesBtn{font-size:12px}#vision .pair,#vision .labelrow{max-width:65%}#vision td,#vision th{padding:.28em .1em}}
+.speech{font-size:clamp(19px,2vw,26px);line-height:1.5;letter-spacing:-.012em;text-wrap:pretty}
+#detail .speech{font-size:clamp(19px,2vw,25px);line-height:1.53;margin:1em 0}
+.speechLink{font-size:16px;color:var(--b);font-weight:600}
+#reader{max-width:810px;margin:auto;padding:0 28px 14vh}
+#reader nav{position:sticky;top:0;padding:0;background:var(--bg);z-index:2;justify-content:space-between}
+#reader article{padding:26px 0 30px;scroll-margin-top:88px;border-bottom:1px solid var(--rule);break-inside:avoid}
+#reader h2{font-size:clamp(21px,2vw,28px);margin:.3em 0 .55em;line-height:1.2;letter-spacing:-.025em}
+#reader h2 a{text-decoration:none}
+#reader small{letter-spacing:.11em;color:var(--teal);text-transform:uppercase;font-size:13px;font-weight:650}
+@media(max-width:470px){nav{gap:10px}nav .update{font-size:12px;padding-left:.6em}nav button,nav a,#notesBtn{font-size:12px}#reader{padding:0 20px 20vh}#reader article{padding:22px 0}}
+@media(max-width:365px){#frame nav .update{display:none}#frame nav{gap:14px}}
+@media print{#reader nav{display:none}#reader{padding:0}#reader article{padding:13px 0}#reader p.speech{font-size:14pt}#reader h2{font-size:16pt}}
+@media screen{#reader{padding-bottom:0}#reader article:last-child{min-height:calc(100dvh - 88px);border-bottom:none}}
 </style></head>
 <body><div id="frame">
-<nav><a href="../index.html">← Hub</a><span class="update"><span class="wide">Dexterous Guitar · </span>Dec 18 Update</span><button id="menu" class="push">Contents</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
+<nav><a href="../index.html">← Hub</a><span class="update"><span class="wide">Dexterous Guitar · </span>Dec 18 Update</span><button id="menu" class="push">Contents</button><button id="scriptBtn">Script</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
 <main id="talk">
 <section id="accuracy" class="active" data-name="Hardware" data-title="Real AprilTag accuracy">
 <header><div class="kicker">G1 hardware · Dec 17 measurements · 8 poses near 25 cm</div><h1>Millimeter-scale tracking with AprilTag</h1></header>
@@ -429,7 +442,7 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 <div><div class="hero accent">0.05<small> mm</small></div><p class="sub">Left arm and hand contact disabled</p></div>
 </div>
 <p class="take">Right forearm support · <b>0 N</b> here · <b>8.0 N</b> median in the two-hand benchmark</p>
-<template><p>We restored the free-guitar simulation at 94.976 s and replayed one second of the saved commands. With contact, the first fret moved 68.48 mm and the guitar rotated 9.79°. Excluding only left-arm and hand contact with the instrument reduced this to 0.052 mm and 0.022°. The finger contacts included the fourth and fifth strings and the fret wires.</p><p>This isolates what drove the movement in that second. The two-hand benchmark had right-forearm support above or equal to 2 N for 93.6% of its nominal run. The seated left-hand run had no such support. We have yet to vary forearm support alone.</p><p>In each offset trial, the two-hand DE14 evaluation moved the guitar for one second, then released it. The policy could see the simulated pose. The seated D4r policy estimates pose from RGB. In the free run its first-fret vision error at image capture averaged 0.57 mm. The wrist error grew to 53.5 mm on average after the shift. Their checkpoints, tempos and setups also differ.</p><p>Applying the archived 50 ms hold criterion to the seated runs gave 16/105 free and 90/105 fixed. The totals happen to match the on-beat scores. The successful target sets differ.</p></template>
+<template><p>We restored the free-guitar simulation at 94.976 s and replayed one second of the saved commands. With contact, the first fret moved 68.48 mm and the guitar rotated 9.79°. Excluding only left-arm and hand contact with the instrument reduced this to 0.052 mm and 0.022°. The finger contacts included the fourth and fifth strings and the fret wires.</p><p>This isolates what drove the movement in that second. The two-hand benchmark had right-forearm support above or equal to 2 N for 93.6% of its nominal run. The training reward gave full credit for 5–15 N of right forearm contact, with weight 0.5. The controller combined reference motion with learned joint corrections. The 8 N value is a measured median from contact dynamics. No constant 8 N force was applied. In the seated left-only runs, only 27 left-side joint targets reached the actuators. The parked right side had no such contact. We have yet to vary forearm support alone.</p><p>In each offset trial, the two-hand DE14 evaluation moved the guitar for one second, then released it. The policy could see the simulated pose. The seated D4r policy estimates pose from RGB. In the free run its first-fret vision error at image capture averaged 0.57 mm. The wrist error grew to 53.5 mm on average after the shift. Their checkpoints, tempos and setups also differ.</p><p>Applying the archived 50 ms hold criterion to the seated runs gave 16/105 free and 90/105 fixed. The totals happen to match the on-beat scores. The successful target sets differ.</p></template>
 </section>
 <section id="next" data-name="Next hardware test" data-title="Before playing on hardware">
 <header><div class="kicker">Next hardware test · Left arm and hand</div><h2>Can the fingertip line up with the string?</h2></header>
@@ -534,7 +547,40 @@ $('#play').onclick=async()=>{
 videos.forEach(v=>v.onended=()=>{stopClips();clipClock(15)});
 $('#seek').oninput=e=>seekTime(Number(e.target.value));
 all('[data-at]').forEach(b=>b.onclick=()=>{stopClips();seekTime(Number(b.dataset.at))});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopClips()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!scriptMode)stopClips()});
+const speech={
+  "accuracy": "Can the G1 track a moving guitar? At about 25 centimeters, its head camera tracked the tag center with a relative RMS error of 0.83 millimeters.",
+  "method": "We put the tag and a checkerboard on the same panel. We compared their estimates over seven moves, using the board as a reference that has its own uncertainty.",
+  "precision": "A small tilt moves distant points more. Our 40-centimeter example peaked at 2.61 millimeters, but the estimated peaks at frets one and two were about 1.8 and 1.7 millimeters.",
+  "strings": "What matters for hitting the wrong string is the sideways error. Projecting the real camera measurements onto our guitar model gave a worst case of 1.52 millimeters, before adding arm or mounting errors.",
+  "detection": "We found the tag in all 700 frames, including 600 with the guitar moving. The 0.06 millimeter figure tells us how little the reading fluctuated when the guitar was still.",
+  "calibration": "In a separate ten-pose test, we moved the board farther away. Calibration improved the angle estimate, but position error still reached 9.73 millimeters.",
+  "vision": "We repeated those seven close-range movements in simulation. The same detector gave 0.03 millimeters of tag-center error in simulation and 0.83 on hardware.",
+  "setup": "We then matched the G1’s posture to our lab photos. The legs rest on the floor, the pelvis tilts, and the back stays upright.",
+  "support": "The guitar rests on the lap and leans directly against the chest. In the first run we let it slide and rotate, just as it can in the lab.",
+  "inputs": "We locate the strings from the tag and the fingers from joint encoders. Only the evaluator sees the exact simulated pose.",
+  "policy": "We ran the same left-hand policy twice at one-sixth speed. It hit 16 of 105 targets with the guitar free, and 90 when we fixed the guitar to the right thigh.",
+  "motion": "After the shift, fixing the guitar cut average wrist error from about 54 millimeters to 6. We still missed all six targets at fret eight.",
+  "compare": "Watch the neck on the left as the hand shifts. Both runs miss fret eight, but the fixed setup on the right gets back on target at 105 seconds.",
+  "mario-quarter": "Here we switch to a different policy that plays with both hands at quarter speed. It played the whole piece without a reset and got 130 of 136 pitches right.",
+  "stress": "The policy averaged 98 out of 105 holds with starting offsets up to one centimeter. It could see the shifted guitar, so camera bias is still an open question.",
+  "why": "Without left-hand contact, the neck barely moved during the same shift. In the two-hand run, forearm contact produced a median of 8 newtons, while our left-only test kept the right arm parked.",
+  "next": "The simulation showed a brief 121-newton spike on the wrong string. On hardware, we’ll start with an unloaded lift, then hover and measure sideways error before touching the strings."
+};
+const scriptMode=new URLSearchParams(location.search).get('script')==='1';
+function pageLink(id,reader){
+ const u=new URL(location.href);
+ if(reader)u.searchParams.set('script','1');else u.searchParams.delete('script');
+ u.hash=id;return u.href;
+}
+function openSpeech(){
+ const slide=slides[pos],holder=document.createElement('div');
+ const words=document.createElement('p');words.className='speech';words.textContent=speech[slide.id];
+ const more=document.createElement('a');more.href=pageLink('note-'+slide.id,true);
+ more.textContent='Read all 17 scripts';more.className='speechLink';
+ holder.append(words,more);popup(count(pos+1)+'  ·  '+slide.dataset.title,holder);
+}
+$('#scriptBtn').onclick=openSpeech;
 let pos=0;
 function go(i,write=true){
  i=Math.max(0,Math.min(slides.length-1,i));
@@ -571,8 +617,8 @@ $('#fullscreen').hidden=!document.fullscreenEnabled;
 $('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#fullscreen').hidden=true}};
 document.onfullscreenchange=()=>set('#fullscreen',document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('keydown',e=>{
- if(modal.open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select,video'))return;
- const key=e.key;
+ if(scriptMode||modal.open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select,video'))return;
+ const key=e.key;if(key.toLowerCase()==='s'){e.preventDefault();openSpeech();return}
  if(key===' '&&e.target.closest('button,a'))return;
  let where=({ArrowRight:pos+1,PageDown:pos+1,' ':pos+1,ArrowLeft:pos-1,PageUp:pos-1,Home:0,End:slides.length-1})[key];
  if(where===undefined)return;e.preventDefault();go(where);
@@ -595,6 +641,23 @@ if(vid){
     for(const b of chapBtns){if(ct>=Number(b.dataset.seek)-0.5)active=b;}
     chapBtns.forEach(x=>x.setAttribute('aria-pressed',x===active));
   });
+}
+if(scriptMode){
+ document.title='Speaker script · Dec 18 Update';
+ const reader=document.createElement('main');reader.id='reader';
+ const bar=document.createElement('nav'),back=document.createElement('a'),title=document.createElement('span');
+ title.textContent='Dec 18 · Speaker script';back.textContent='Back to slides';bar.append(title,back);reader.append(bar);
+ const articles=slides.map((slide,i)=>{
+   const a=document.createElement('article');a.id='note-'+slide.id;
+   const label=document.createElement('small');label.textContent=count(i+1)+' / '+slides.length+'  ·  '+slide.dataset.name;
+   const h=document.createElement('h2'),link=document.createElement('a');link.href=pageLink(slide.id,false);link.textContent=slide.dataset.title;h.append(link);
+   const p=document.createElement('p');p.className='speech';p.textContent=speech[slide.id];a.append(label,h,p);reader.append(a);return a;
+ });
+ window.removeEventListener('hashchange',followURL);
+ document.body.replaceChildren(reader);
+ function focusNote(){const note=document.getElementById(location.hash.slice(1));if(note)note.scrollIntoView({block:'start'})}
+ function matchSlide(){let i=articles.findLastIndex(e=>e.getBoundingClientRect().top<innerHeight*.32);back.href=pageLink(slides[Math.max(i,0)].id,false)}
+ window.addEventListener('scroll',matchSlide,{passive:true});window.addEventListener('hashchange',focusNote);focusNote();matchSlide();
 }
 </script>
 </body></html>
