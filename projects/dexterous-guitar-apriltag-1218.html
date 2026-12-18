@@ -170,6 +170,7 @@ dialog button{font-size:16px}#contents button{display:flex;width:100%;text-align
 @media(max-width:365px){#frame nav .update{display:none}#frame nav{gap:14px}}
 @media print{#reader nav{display:none}#reader{padding:0}#reader article{padding:13px 0}#reader p.speech{font-size:14pt}#reader h2{font-size:16pt}}
 @media screen{#reader{padding-bottom:0}#reader article:last-child{min-height:calc(100dvh - 88px);border-bottom:none}}
+#reader .speech,#detail .speech{line-height:1.72;letter-spacing:.01em;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 </style></head>
 <body><div id="frame">
 <nav><a href="../index.html">← Hub</a><span class="update"><span class="wide">Dexterous Guitar · </span>Dec 18 Update</span><button id="menu" class="push">Contents</button><button id="scriptBtn">Script</button><button id="notesBtn">Details</button><button id="fullscreen" class="mobilehide">Full screen</button></nav>
@@ -549,24 +550,24 @@ $('#seek').oninput=e=>seekTime(Number(e.target.value));
 all('[data-at]').forEach(b=>b.onclick=()=>{stopClips();seekTime(Number(b.dataset.at))});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!scriptMode)stopClips()});
 const speech={
-  "accuracy": "Can the G1 track a moving guitar? At about 25 centimeters, its head camera tracked the tag center with a relative RMS error of 0.83 millimeters.",
-  "method": "We put the tag and a checkerboard on the same panel. We compared their estimates over seven moves, using the board as a reference that has its own uncertainty.",
-  "precision": "A small tilt moves distant points more. Our 40-centimeter example peaked at 2.61 millimeters, but the estimated peaks at frets one and two were about 1.8 and 1.7 millimeters.",
-  "strings": "What matters for hitting the wrong string is the sideways error. Projecting the real camera measurements onto our guitar model gave a worst case of 1.52 millimeters, before adding arm or mounting errors.",
-  "detection": "We found the tag in all 700 frames, including 600 with the guitar moving. The 0.06 millimeter figure tells us how little the reading fluctuated when the guitar was still.",
-  "calibration": "In a separate ten-pose test, we moved the board farther away. Calibration improved the angle estimate, but position error still reached 9.73 millimeters.",
-  "vision": "We repeated those seven close-range movements in simulation. The same detector gave 0.03 millimeters of tag-center error in simulation and 0.83 on hardware.",
-  "setup": "We then matched the G1’s posture to our lab photos. The legs rest on the floor, the pelvis tilts, and the back stays upright.",
-  "support": "The guitar rests on the lap and leans directly against the chest. In the first run we let it slide and rotate, just as it can in the lab.",
-  "inputs": "We locate the strings from the tag and the fingers from joint encoders. Only the evaluator sees the exact simulated pose.",
-  "policy": "We ran the same left-hand policy twice at one-sixth speed. It hit 16 of 105 targets with the guitar free, and 90 when we fixed the guitar to the right thigh.",
-  "motion": "After the shift, fixing the guitar cut average wrist error from about 54 millimeters to 6. We still missed all six targets at fret eight.",
-  "compare": "Watch the neck on the left as the hand shifts. Both runs miss fret eight, but the fixed setup on the right gets back on target at 105 seconds.",
-  "mario-quarter": "Here we switch to a different policy that plays with both hands at quarter speed. It played the whole piece without a reset and got 130 of 136 pitches right.",
-  "stress": "The policy averaged 98 out of 105 holds with starting offsets up to one centimeter. It could see the shifted guitar, so camera bias is still an open question.",
-  "why": "Without left-hand contact, the neck barely moved during the same shift. In the two-hand run, forearm contact produced a median of 8 newtons, while our left-only test kept the right arm parked.",
-  "next": "The simulation showed a brief 121-newton spike on the wrong string. On hardware, we’ll start with an unloaded lift, then hover and measure sideways error before touching the strings."
-};
+  "accuracy": "昨天我们用 G1 头上的相机，测了一下琴稍微动一动，AprilTag 能不能跟得上。距离大概 25 厘米的时候，标签中心的相对位置误差是 0.83 毫米 RMS。",
+  "method": "我们把 AprilTag 和棋盘格贴在同一块板上，一起挪了七次。相机看棋盘算一次位置，再看标签算一次，两边一比就知道差多少。当然，棋盘这把尺子自己也有误差。",
+  "precision": "标签贴在琴身上，手按的地方却在琴颈上，所以角度看偏一点，传到远处就会放大。2.61 毫米是按 40 厘米举的例子。按我们这把琴的尺寸算，一品、二品最大大概偏 1.8 和 1.7 毫米。",
+  "strings": "担心按到隔壁弦，就得看手横着偏了多少。把实测数据放到琴的模型上算，横向最大偏差是 1.52 毫米。这里还没算支架装偏和手臂自己走偏的误差。",
+  "detection": "我们一共看了 700 帧，其中 600 帧是在用手晃琴，每一帧都找到了标签。这里的 0.06 毫米，说的是琴不动的时候读数有多稳。",
+  "calibration": "我们还把板放在远近不同的十个位置测了一遍。重新标定以后，角度准了不少，但位置最差还是偏了接近一厘米。所以前面说的毫米级精度，要限定在实际弹琴附近的小范围里。",
+  "vision": "我们把刚才那七个动作搬进仿真，用同一个算法重新测。仿真里标签中心只差 0.03 毫米，真机是 0.83 毫米。所以只看仿真，会觉得相机比实际准很多。",
+  "setup": "我们照着实验室的照片，把 G1 放到地上坐。两条腿都贴地，胯稍微往前，腰调回来，让上身保持直立。",
+  "support": "琴放在腿上，背面直接靠着机器人的胸口，中间没有东西顶着。第一遍我们让琴自由活动，看看手一上去，琴会不会被带跑。",
+  "inputs": "相机看到标签，我们就能根据标签和琴的固定关系算出每根弦在哪。手指的位置用关节角度算。仿真里琴的准确位置只拿来打分，policy 看不到。",
+  "policy": "我们让同一个左手 policy 用六分之一速，把 Mario 跑了两遍。一共 105 个需要按弦的地方，琴自由放着只按准了 16 个，固定到右大腿上以后，按准了 90 个。",
+  "motion": "第 96 秒有个大换把。换完以后，琴没固定的时候，手腕平均离目标差了五厘米多。固定以后只差六毫米左右。不过第八品那六个音，两边都没按准。",
+  "compare": "大家注意看左边的琴颈，手一换把，琴就跟着走了。右边把琴固定住以后，第八品虽然也没按到，但到第 105 秒，手又能接着往下按了。",
+  "mario-quarter": "这里换到之前训练的另一套 policy，速度是四分之一，左右手一起动。它从头到尾没重置过，136 个音里面有 130 个音高是对的。",
+  "stress": "之前我们故意把琴往两边挪，最多挪一厘米，平均还能按住 105 个里面的 98 个。这里有个关键区别，琴摆偏了，policy 知道它偏到哪儿了。相机要是把位置报错了，那还得另外测。",
+  "why": "我们把换把那一秒原样重放，只让左手和左臂碰不到琴，琴颈就几乎不动了。之前双手弹的时候，右前臂会帮忙压琴，接触力中位数大概 8 牛。这个力是做动作自然产生的。这次只跑左手，右臂停在旁边，这个支撑就没了。",
+  "next": "下一步我们让两只手一起跑，看看右前臂能不能自然把琴稳住。真机这边先空手抬臂，再把手悬到琴弦上方，量一下到底偏了多少。因为仿真里还出现过一次碰错弦、瞬间到 121 牛的情况，这个要先查清楚。"
+},speechTitles=["AprilTag 到底有多准？", "这个误差是怎么测的？", "到了一品、二品，误差有多大？", "会不会按到隔壁弦？", "琴动起来会跟丢吗？", "换个距离还这么准吗？", "仿真和真机差多少？", "怎么复刻实验室的坐姿？", "琴是怎么放的？", "Policy 怎么知道琴和手在哪？", "固定琴身，能好多少？", "固定以后，具体好在哪？", "看看换把的视频", "之前的双手 Mario 弹得怎么样？", "琴摆偏一厘米也没事吗？", "到底是谁把琴推走了？", "下一步做什么？"];
 const scriptMode=new URLSearchParams(location.search).get('script')==='1';
 function pageLink(id,reader){
  const u=new URL(location.href);
@@ -575,10 +576,10 @@ function pageLink(id,reader){
 }
 function openSpeech(){
  const slide=slides[pos],holder=document.createElement('div');
- const words=document.createElement('p');words.className='speech';words.textContent=speech[slide.id];
+ const words=document.createElement('p');words.lang="zh-CN";words.className='speech';words.textContent=speech[slide.id];
  const more=document.createElement('a');more.href=pageLink('note-'+slide.id,true);
- more.textContent='Read all 17 scripts';more.className='speechLink';
- holder.append(words,more);popup(count(pos+1)+'  ·  '+slide.dataset.title,holder);
+ more.textContent='查看 17 页完整讲稿';more.className='speechLink';
+ holder.append(words,more);popup(count(pos+1)+'  ·  '+speechTitles[pos],holder);
 }
 $('#scriptBtn').onclick=openSpeech;
 let pos=0;
@@ -643,14 +644,14 @@ if(vid){
   });
 }
 if(scriptMode){
- document.title='Speaker script · Dec 18 Update';
+ document.documentElement.lang='zh-CN';document.title='12 月 18 日组会 · 中文讲稿';
  const reader=document.createElement('main');reader.id='reader';
  const bar=document.createElement('nav'),back=document.createElement('a'),title=document.createElement('span');
- title.textContent='Dec 18 · Speaker script';back.textContent='Back to slides';bar.append(title,back);reader.append(bar);
+ title.textContent='12 月 18 日 · 中文讲稿';back.textContent='返回演示';bar.append(title,back);reader.append(bar);
  const articles=slides.map((slide,i)=>{
    const a=document.createElement('article');a.id='note-'+slide.id;
    const label=document.createElement('small');label.textContent=count(i+1)+' / '+slides.length+'  ·  '+slide.dataset.name;
-   const h=document.createElement('h2'),link=document.createElement('a');link.href=pageLink(slide.id,false);link.textContent=slide.dataset.title;h.append(link);
+   const h=document.createElement('h2'),link=document.createElement('a');link.href=pageLink(slide.id,false);link.textContent=speechTitles[i];h.append(link);
    const p=document.createElement('p');p.className='speech';p.textContent=speech[slide.id];a.append(label,h,p);reader.append(a);return a;
  });
  window.removeEventListener('hashchange',followURL);
