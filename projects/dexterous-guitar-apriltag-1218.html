@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AprilTag tracking on the G1 · Dexterous Guitar</title>
+<meta name="description" content="Comparing an 80 mm AprilTag on a G1 RealSense camera with matched MuJoCo renders. Explore seven measured movements, detection rates and relative pose errors.">
+<style>
+:root{--ink:#102a40;--mut:#486070;--real:#aa411b;--sim:#10639d;--rule:#d4dfe4;--soft:#eff4f6;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8f9;color:var(--ink);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1170px;margin:auto;padding:22px 32px 64px}
+nav,.line,.labels,.picker,.caption{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{border-bottom:1px solid var(--rule);padding-bottom:16px;color:var(--mut);font-size:14px}
+a{color:var(--sim);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--real)}
+nav a{text-decoration:none;font-weight:600}
+nav span{margin:0 9px;color:#94a3aa}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(32px,4.1vw,52px);letter-spacing:-.045em;line-height:1.11;margin:12px 0}
+h2{font-size:23px;line-height:1.25;letter-spacing:-.025em}
+header{margin:27px 0 26px}
+.meta,.eyebrow{color:var(--mut);text-transform:uppercase;letter-spacing:.095em;font-size:12px;font-weight:700}
+.lead{font-size:clamp(17px,1.65vw,20px);line-height:1.5;color:var(--mut);max-width:995px}
+b,strong{color:var(--ink)}
+.real{color:var(--real)}
+.sim{color:var(--sim)}
+.panel{border-radius:15px;background:var(--paper);border:1px solid var(--rule);padding:26px 28px}
+.grid{display:grid;grid-template-columns:1.08fr 1fr;gap:34px;align-items:start}
+.tabs{display:inline-flex;gap:1px;background:var(--soft);border-radius:8px;padding:3px}
+button{appearance:none;cursor:pointer;font:inherit;color:inherit;border:0;background:none;touch-action:manipulation}
+.tabs button{font-size:13px;font-weight:600;padding:6px 11px;border-radius:6px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:white}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #db8810;outline-offset:3px}
+.note{font-size:14px;color:var(--mut);margin-top:9px}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:18px;font-size:16px}
+th,td{border-top:1px solid var(--rule);padding:13px 10px}
+thead th{font-weight:650;font-size:14px;border-top:0;padding-bottom:9px}
+th:first-child,td:first-child{text-align:left}
+tbody th{font-weight:500}
+td{font-size:19px;font-weight:650;white-space:nowrap}
+tbody td:nth-child(2){color:var(--real)}
+tbody td:last-child{color:var(--sim)}
+tbody tr:last-child{background:var(--soft)}
+tbody tr:last-child th{font-weight:650}
+.explain{font-size:15px;line-height:1.5;color:var(--mut);margin:15px 1px 0}
+.labels,.pair{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.labels{font-size:14px;font-weight:650;margin:3px 0 10px}
+.pair div{aspect-ratio:1;background-image:url(../assets/guitar-hub/apriltag-1218/views.jpg);background-size:200% 800%;background-repeat:no-repeat;background-position:0 var(--y,0%);border-radius:7px;box-shadow:0 0 0 1px #102a4010 inset}
+.pair div+div{background-position-x:100%}
+.picker{margin:12px 0 5px;gap:5px}
+.picker button{min-width:0;flex:1;background:var(--soft);border-radius:6px;font-size:14px;font-weight:600;padding:7px 1px}
+.picker button:first-child{flex:1.6}
+.picker button[aria-pressed=true]{background:var(--ink);color:white}
+.picker button:hover:not([aria-pressed=true]){background:#dce6eb}
+.caption{color:var(--mut);font-size:13px}
+.lower{border-top:1px solid var(--rule);padding-top:22px;margin-top:25px}
+.key{display:flex;gap:19px;font-size:14px;font-weight:600}
+.key span:before{content:"";display:inline-block;width:10px;height:10px;background:currentColor;margin-right:6px}
+.chart{position:relative;margin:25px 0 8px 29px;height:205px}
+.tick{position:absolute;left:0;right:0;border-bottom:1px solid #dbe4e9;color:var(--mut);font-size:13px;pointer-events:none}
+.tick span{position:absolute;left:-30px;top:-10px;text-align:right;width:20px}
+.bars{display:flex;position:absolute;inset:0;gap:4px}
+.group{height:100%;position:relative;flex:1;display:flex;align-items:end;justify-content:center;gap:7%;padding:0;min-width:0}
+.group[aria-pressed=true],.group:hover{background:rgba(80,118,142,.075)}
+.bar{position:relative;display:block;width:25%;max-width:43px;border-radius:3px 3px 0 0;background:currentColor}
+.bar b{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:13px;color:inherit}
+.num{position:absolute;bottom:-26px;font-size:14px;color:var(--mut)}
+.status{margin:40px 0 0;text-align:center;background:var(--soft);padding:11px 14px;border-radius:7px;font-size:15px;min-height:44px}
+.reading{display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;margin:32px 0 25px}
+.reading h2{font-size:19px;margin-bottom:8px}
+.reading p,details p{color:var(--mut);font-size:15px}
+details{border-top:1px solid var(--rule);padding:17px 0 0}
+summary{font-weight:600;cursor:pointer}
+details p{margin:11px 0;max-width:960px}
+footer{margin-top:22px;display:flex;gap:18px;font-size:14px;flex-wrap:wrap}
+@media(max-width:1000px){main{padding:19px 22px 52px}.grid{gap:24px}.panel{padding:21px}.line.top{align-items:start;flex-direction:column}td{font-size:17px}th,td{padding:11px 7px}.labels{margin-top:0}.reading{gap:21px}.bar b{font-size:12px}.meta{font-size:11px}}
+@media(max-width:740px){main{padding:15px 15px 39px}.grid,.reading{grid-template-columns:minmax(0,1fr)}.reading{margin:23px 3px;gap:20px}.line{align-items:start;flex-direction:column;gap:8px}.crumb{display:none}nav{font-size:13px}header{margin:21px 0}.meta{line-height:1.5}.panel{padding:17px 14px}.lead{font-size:16px}.explain{font-size:14px}.top h2,h2{font-size:21px}table{font-size:14px;margin-top:12px}td{font-size:16px}th,td{padding:10px 5px}thead th{font-size:13px}.bar b{display:none}.bar{width:32%}.chart{height:170px;margin-top:20px;margin-left:16px}.caption{font-size:12px}.status{font-size:14px;text-align:left}.picker button{font-size:13px;min-height:38px}.key{font-size:13px}.pair,.labels{gap:8px}.labels{font-size:13px}.lower{margin-top:19px}.note{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:height .15s ease}}
+</style>
+</head>
+<body>
+<main>
+<nav><div><a href="../index.html">← Visualization Hub</a><span class="crumb">/</span><b class="crumb">Dexterous Guitar</b></div><a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png">Meeting figure ↗</a></nav>
+<header>
+<p class="meta">December 18, 2026 &nbsp; · &nbsp; Robot vision &nbsp; / &nbsp; 80 mm AprilTag 36h11</p>
+<h1>AprilTag tracking on the G1</h1>
+<p class="lead">The camera detected the tag in <strong>700 of 700 frames</strong> in separate visibility tests. In a small-motion test, position error grew with distance from the tag. The simulation underestimated that error.</p>
+</header>
+<section class="panel">
+<div class="grid">
+<div>
+<div class="line top"><h2>Relative pose error</h2><div class="tabs" role="group" aria-label="Pose estimator"><button aria-pressed="true" data-mode="opencv">OpenCV</button><button aria-pressed="false" data-mode="pupil">pupil_apriltags</button></div></div>
+<p class="note">Root mean square over seven movements. Each pose is the mean of ten frames.</p>
+<table aria-label="Root mean square errors" aria-live="polite">
+<thead><tr><th>Measurement</th><th class="real">Real</th><th class="sim">Simulation</th></tr></thead>
+<tbody>
+<tr><th>Tag center</th><td>0.86 mm</td><td>0.05 mm</td></tr>
+<tr><th>Orientation</th><td>0.30°</td><td>0.06°</td></tr>
+<tr><th>Point 40 cm from tag</th><td>1.77 mm</td><td>0.30 mm</td></tr>
+</tbody></table>
+<p class="explain">A small rotation changes where the finger needs to land. At 40 cm, a 0.30° rotation alone can move a point by about <strong>2.1 mm</strong>. The last row includes both rotation and translation.</p>
+<p class="note" id="detector">OpenCV is the detector used in the simulated policy tests.</p>
+</div>
+<figure>
+<div class="labels"><span class="real">RealSense D435i</span><span class="sim">MuJoCo render</span></div>
+<div class="pair" id="pair" role="img" aria-label="Reference view of the physical and rendered tags"><div></div><div></div></div>
+<div class="picker" id="poses" role="group" aria-label="Select a camera pose"></div>
+<figcaption class="caption"><span id="viewtext">Reference · 24.7 cm from camera</span><span>Identical crop</span></figcaption>
+</figure>
+</div>
+<div class="lower">
+<div class="line"><h2>3D error at the 40 cm point</h2><div class="key"><span class="real">Real</span><span class="sim">Simulation</span></div></div>
+<p class="note">Select a movement to compare both views and see the measured error in millimeters.</p>
+<div class="chart" id="chart"><div class="bars" id="bars"></div></div>
+<p id="status" class="status" aria-live="polite"></p>
+</div>
+</section>
+<section class="reading" aria-label="How to interpret the measurements">
+<div><h2>Detection and jitter</h2><p>With pupil_apriltags, we detected the tag in 100 static frames and 600 frames while moving the guitar by hand. At rest, angular jitter corresponded to <strong>0.06 mm RMS</strong> at 40 cm. This measures repeatability.</p></div>
+<div><h2>Why the gap?</h2><p>The real measurements use a ChArUco board as the reference, which adds uncertainty. The renderer uses known poses, calibrated optics, blur and noise. It omits many real imaging and mounting effects.</p></div>
+<div><h2>What remains to test</h2><p>The 40 cm point is a geometric proxy. To measure actual fretting accuracy, we still need to check the camera and tag mounts, arm kinematics and fingertip alignment on the instrument.</p></div>
+</section>
+<details><summary>Measurement protocol and limits</summary>
+<p>We used a head-mounted D435i RGB camera at 1280 × 720, calibrated focal lengths, principal point and two radial distortion terms. The tag and the ChArUco board shared a rigid panel. The same 12 board corners were used in all eight poses. We aligned the tag and board once at the reference pose, then compared seven movements spanning 3–19 mm and 0.5–8°.</p>
+<p>The rendered marker followed the measured board motion from the same initial pose. We applied the same estimator to real and simulated images. For each movement we measured the 3D distance between the estimated and reference tag centers, the angle of the relative rotation and the displacement of a point 400 mm along the tag’s local x-axis. We aligned the tag-axis conventions of the two detectors.</p>
+<p>These measurements describe changes from a reference pose. They do not measure absolute position in the robot frame, timing error during a live performance or the component of fingertip error across the strings. The 40 cm test distance was chosen for the calibration experiment. The modeled distance from the tag to the center of the first fret is about 26 cm.</p>
+</details>
+<footer><a href="../assets/guitar-hub/apriltag-1218/real-vs-sim.png" download="AprilTag-real-vs-sim.png">Download the 2560 × 1440 figure</a><a href="../index.html">Back to the hub</a></footer>
+<noscript><p>Open the meeting figure for the full comparison. Interactive controls require JavaScript.</p></noscript>
+</main>
+<script>
+const measured={"opencv":{"real":[[0.858156,0.555816,0.524466,0.867702,1.517236,0.781889,0.845957,0.434874],[0.298783,0.191704,0.309739,0.213968,0.22996,0.460191,0.401325,0.143903],[1.770188,0.625355,1.76068,1.443887,1.946504,2.354474,2.617785,0.416957]],"sim":[[0.048284,0.019728,0.045014,0.021651,0.034023,0.032329,0.038833,0.098614],[0.056146,0.051772,0.05293,0.049924,0.051631,0.071924,0.039168,0.068698],[0.295645,0.294359,0.174082,0.32767,0.312364,0.441515,0.301047,0.066224]]},"pupil":{"real":[[0.827923,0.486975,0.50231,0.720259,1.436419,0.858691,0.94231,0.318383],[0.311732,0.192265,0.347314,0.24056,0.216333,0.46823,0.424948,0.13474],[1.729455,0.645279,1.824282,1.410257,1.763011,2.279911,2.608228,0.307941]],"sim":[[0.03121,0.03247,0.00909,0.013929,0.045226,0.039915,0.039105,0.01788],[0.037569,0.027647,0.022534,0.022567,0.063272,0.038503,0.039819,0.032048],[0.074163,0.056496,0.041546,0.099935,0.10359,0.097071,0.046429,0.035876]]},"dx":[0.005759554838576266,0.0074791876528346795,0.011796484649650408,0.018774303730763005,0.00603056959816442,0.0060467819506974906,0.0030161553461868404],"theta":[0.7720702490164723,1.6101804601380665,0.9989287414315146,6.443742300304515,7.774490900069901,7.9920290132807725,0.5373853281289279]};
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+let mode='opencv', pose=0;
+const fmt=v=>v.toFixed(2);
+function select(i){
+  pose=i;
+  const name=i?'Movement '+i:'Reference';
+  $('#pair').style.setProperty('--y',(100*i/7)+'%');
+  $('#pair').setAttribute('aria-label',name+' view of the physical and rendered tags');
+  $('#viewtext').textContent=i?name+' · '+measured.dx[i-1].toFixed(1)+' mm / '+measured.theta[i-1].toFixed(1)+'°':'Reference · 24.7 cm from camera';
+  all('[data-pose]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pose==i));
+  const m=measured[mode];
+  $('#status').textContent=i?name+'   ·   Real '+fmt(m.real[2][i])+' mm   /   Simulation '+fmt(m.sim[2][i])+' mm':'RMS across all seven movements   ·   Real '+fmt(m.real[2][0])+' mm   /   Simulation '+fmt(m.sim[2][0])+' mm';
+}
+function render(){
+  const m=measured[mode];
+  all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $('#detector').textContent=mode==='opencv'?'OpenCV is the detector used in the simulated policy tests.':'pupil_apriltags was used for the original hardware measurements.';
+  all('tbody tr').forEach((tr,i)=>['real','sim'].forEach((s,j)=>tr.cells[j+1].textContent=fmt(m[s][i][0])+(i===1?'°':' mm')));
+  all('.group').forEach((g,j)=>{
+    g.setAttribute('aria-label','Movement '+(j+1)+', real '+fmt(m.real[2][j+1])+' mm, simulation '+fmt(m.sim[2][j+1])+' mm');
+    ['real','sim'].forEach(s=>{
+      const a=m[s][2][j+1],bar=g.querySelector('.'+s);
+      bar.style.height=(100*a/3)+'%';bar.querySelector('b').textContent=fmt(a);
+    });
+  });
+  select(pose);
+}
+for(let n=0;n<4;n++){
+  const el=document.createElement('div');el.className='tick';el.style.bottom=(n*100/3)+'%';el.innerHTML='<span>'+n+'</span>';$('#chart').prepend(el);
+}
+for(let i=0;i<8;i++){
+  const el=document.createElement('button');el.dataset.pose=i;el.textContent=i||'Ref';el.setAttribute('aria-label',i?'Movement '+i:'Reference');$('#poses').append(el);
+  if(!i)continue;
+  const g=document.createElement('button');g.className='group';g.dataset.pose=i;
+  g.innerHTML='<span class="bar real"><b></b></span><span class="bar sim"><b></b></span><span class="num">'+i+'</span>';
+  $('#bars').append(g);
+}
+all('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()});
+all('[data-pose]').forEach(b=>b.onclick=()=>select(Number(b.dataset.pose)));
+render();
+</script>
+</body>
+</html>
