@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Playlist · Dexterous Guitar</title>
+<meta name="description" content="Interactive 4-piece repertoire playlist for Unitree G1 + Dual Wuji Hand 2 free-guitar RL policies with 10 kHz contact-synthesized audio: Counter-Clockwise Clock, Super Mario Bros., G-Major Scale, and House of the Rising Sun.">
+<style>
+:root{--ink:#102a40;--mut:#486070;--real:#aa411b;--sim:#10639d;--ok:#156f49;--rule:#d4dfe4;--soft:#eff4f6;--paper:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#f6f8f9;color:var(--ink);font:15.5px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:auto;padding:22px 30px 64px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding-bottom:15px;color:var(--mut);font-size:14px;flex-wrap:wrap}
+.nav-links{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+a{color:var(--sim);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--real)}
+nav a{text-decoration:none;font-weight:600}
+nav span{margin:0 8px;color:#94a3aa}
+h1,h2,h3,p{margin:0}
+header{margin:24px 0 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.eyebrow{color:var(--mut);text-transform:uppercase;letter-spacing:.095em;font-size:12px;font-weight:700}
+h1{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.04em;line-height:1.12;margin:8px 0 8px}
+.lead{font-size:16.5px;line-height:1.48;color:var(--mut);max-width:820px}
+.summary-pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:650;padding:6px 12px;border-radius:999px;border:1px solid var(--rule)}
+.pill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+
+.deck{display:grid;grid-template-columns:1.58fr 1fr;gap:22px;align-items:start}
+.panel{border-radius:14px;background:var(--paper);border:1px solid var(--rule);padding:22px 24px}
+
+.now-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.track-idx{font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.08em;color:var(--sim)}
+.now-title{font-size:clamp(20px,2.1vw,26px);font-weight:750;letter-spacing:-.025em;margin-top:2px}
+.now-sub{font-size:14px;color:var(--mut);margin-top:3px}
+.tempo-badge{background:#e4f2eb;color:var(--ok);font-weight:750;font-size:13px;padding:4px 10px;border-radius:7px;white-space:nowrap}
+
+.video-wrap{margin-top:14px;border-radius:10px;overflow:hidden;background:#0d1822;box-shadow:0 0 0 1px #102a401a inset}
+.video-wrap video{display:block;width:100%;height:auto;aspect-ratio:1280/830;background:#0d1822}
+
+.transport{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.btn-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+button{appearance:none;cursor:pointer;font:inherit;color:inherit;border:0;background:none;touch-action:manipulation}
+.btn{background:var(--soft);border:1px solid var(--rule);border-radius:7px;padding:7px 13px;font-size:13.5px;font-weight:650;color:var(--ink);transition:.12s}
+.btn:hover{background:#dfe8ed}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{background:#1b3e5c}
+.btn[aria-pressed="true"]{background:#e4f2eb;color:var(--ok);border-color:#b5dcc8}
+.dl-links{display:flex;gap:12px;font-size:13.5px;font-weight:600;flex-wrap:wrap}
+
+.chapters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.chapters button{background:var(--soft);border-radius:6px;font-size:13px;font-weight:600;padding:6px 11px;color:var(--ink)}
+.chapters button:hover{background:#dce6eb}
+.chapters button span{color:var(--sim);font-weight:700;margin-right:5px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.kpi{background:var(--soft);border:1px solid var(--rule);border-radius:9px;padding:12px 13px}
+.kpi .val{font-size:clamp(17px,1.65vw,21px);font-weight:750;letter-spacing:-.02em;line-height:1.18;color:var(--ink)}
+.kpi .val.ok{color:var(--ok)}
+.kpi .val.sim{color:var(--sim)}
+.kpi .lbl{font-size:12.5px;font-weight:700;margin-top:4px;color:var(--ink)}
+.kpi .sub{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.35}
+
+.queue-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.queue-head h2{font-size:18px;letter-spacing:-.02em}
+.queue-meta{font-size:13px;color:var(--mut);font-weight:600}
+.queue-list{display:flex;flex-direction:column;gap:10px}
+.q-item{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);transition:.14s;width:100%}
+.q-item:hover{border-color:var(--sim);background:#f9fbfc}
+.q-item.active{border-color:var(--ink);background:var(--soft);box-shadow:0 0 0 1px var(--ink)}
+.q-thumb{position:relative;width:104px;aspect-ratio:1280/830;border-radius:6px;overflow:hidden;background:#0d1822}
+.q-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.q-dur{position:absolute;right:5px;bottom:4px;background:rgba(13,24,34,.84);color:#fff;font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px}
+.q-playing{position:absolute;left:5px;top:4px;background:var(--ok);color:#fff;font-size:10px;font-weight:750;padding:1px 5px;border-radius:4px;display:none}
+.q-item.active .q-playing{display:inline-block}
+.q-body{min-width:0}
+.q-row1{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.q-num{font-size:11.5px;font-weight:750;color:var(--sim);text-transform:uppercase;letter-spacing:.05em}
+.q-tempo{font-size:11.5px;font-weight:700;color:var(--mut);background:#e8eef2;padding:1px 6px;border-radius:4px}
+.q-title{font-size:15px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-zh{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-score{font-size:12.5px;font-weight:650;color:var(--ok);margin-top:4px}
+
+.rep-sec{margin-top:26px}
+.rep-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rep-head h2{font-size:20px;letter-spacing:-.02em}
+.rep-note{font-size:13.5px;color:var(--mut)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;text-align:left}
+th,td{border-top:1px solid var(--rule);padding:12px 10px;vertical-align:middle}
+thead th{border-top:0;font-size:13px;font-weight:700;color:var(--mut);padding-bottom:9px}
+tbody tr{cursor:pointer;transition:.1s}
+tbody tr:hover{background:#f5f9fb}
+tbody tr.active-row{background:var(--soft)}
+td.num,th.num{text-align:right;white-space:nowrap}
+.strong-ok{color:var(--ok);font-weight:700}
+.strong-sim{color:var(--sim);font-weight:700}
+.play-mini{background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:5px}
+
+footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:16px;font-size:13.5px;color:var(--mut);flex-wrap:wrap}
+
+@media(max-width:980px){
+  main{padding:18px 18px 48px}
+  .deck{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:560px){
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  .q-item{grid-template-columns:88px 1fr}
+  .q-thumb{width:88px}
+}
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <div><a href="../index.html">← Visualization Hub</a><span>/</span><b>Dexterous Guitar · Song Playlist</b></div>
+  <div class="nav-links">
+    <a href="#player">Player</a>
+    <a href="#repertoire">Repertoire Table</a>
+    <a href="dexterous-guitar-apriltag-1218.html">Dec 18 Update</a>
+    <a href="https://github.com/ToberJ/dex-guitar-playlist" target="_blank" rel="noopener">GitHub Library ↗</a>
+  </div>
+</nav>
+
+<header>
+  <div>
+    <div class="eyebrow">Unitree G1 · Dual Wuji Hand 2 · 10 kHz Free-Guitar Physics</div>
+    <h1>Dexterous Guitar Playlist</h1>
+    <p class="lead">Four end-to-end RL policies playing on an unwelded lap-supported guitar. Every note in the videos is synthesized directly from simulated 10 kHz string-fret-pick contact forces (zero scripted audio).</p>
+  </div>
+  <div class="summary-pills">
+    <span class="pill"><i></i>4 Complete Pieces · 317.7 s</span>
+    <span class="pill">337 Plucks · Free Guitar + Hand SysID</span>
+  </div>
+</header>
+
+<section class="deck" id="player" aria-label="Interactive song playlist player">
+  <div class="panel">
+    <div class="now-top">
+      <div>
+        <div class="track-idx" id="now-idx">Track 01 / 04</div>
+        <div class="now-title" id="now-title">Counter-Clockwise Clock (Intro) · 周杰伦《反方向的钟》</div>
+        <div class="now-sub" id="now-sub">83.3 s · 71 notes (45 fretted + 26 open) · S2–S6 · Frets 0–5 (Am) · Telecaster v1e</div>
+      </div>
+      <div class="tempo-badge" id="now-tempo">1/2× Tempo · 0 Resets</div>
+    </div>
+
+    <div class="video-wrap">
+      <video id="main-video" controls playsinline preload="metadata"
+             poster="../assets/guitar-hub/playlist/counter_clockwise_clock_poster.jpg"
+             src="../assets/guitar-hub/playlist/clock12_half_fourview_actual_audio.mp4"></video>
+    </div>
+
+    <div class="transport">
+      <div class="btn-row">
+        <button class="btn" id="btn-prev" type="button">◀ Prev</button>
+        <button class="btn primary" id="btn-play" type="button">▶ Play</button>
+        <button class="btn" id="btn-next" type="button">Next ▶</button>
+        <button class="btn" id="btn-autonext" type="button" aria-pressed="true">Auto-next: ON</button>
+      </div>
+      <div class="dl-links">
+        <a id="dl-mp4" href="../assets/guitar-hub/playlist/clock12_half_fourview_actual_audio.mp4" download>Download MP4</a>
+        <a id="dl-mp3" href="../assets/guitar-hub/playlist/counter_clockwise_clock_c203.mp3" download>C203 Audio (.mp3)</a>
+      </div>
+    </div>
+
+    <div class="chapters" id="chapters" aria-label="Timestamp chapters"></div>
+
+    <div class="kpis" id="kpis" aria-label="Selected track performance metrics"></div>
+  </div>
+
+  <aside class="panel" aria-label="Playlist queue">
+    <div class="queue-head">
+      <h2>Playlist Queue</h2>
+      <span class="queue-meta">4 tracks · 5m 18s</span>
+    </div>
+    <div class="queue-list" id="queue-list"></div>
+  </aside>
+</section>
+
+<section class="panel rep-sec" id="repertoire" aria-label="Repertoire benchmark comparison">
+  <div class="rep-head">
+    <h2>Repertoire Summary</h2>
+    <span class="rep-note">Continuous <code>t = 0</code> whole-piece rollouts (<code>K = 1</code>, 0 resets). Click any row to load &amp; play.</span>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Piece</th>
+          <th class="num">Tempo · Length</th>
+          <th class="num">Notes / Holds</th>
+          <th>Strings &amp; Frets</th>
+          <th>Left-Hand Press</th>
+          <th>Right Clean / Sync</th>
+          <th>C203 Contact Pitch</th>
+          <th class="num">Action</th>
+        </tr>
+      </thead>
+      <tbody id="rep-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Library repo: <a href="https://github.com/ToberJ/dex-guitar-playlist" target="_blank" rel="noopener">github.com/ToberJ/dex-guitar-playlist</a> · Main research repo: <a href="https://github.com/ToberJ/dexterous-guitar" target="_blank" rel="noopener">github.com/ToberJ/dexterous-guitar</a></span>
+  <span>Unitree G1 + Dual Wuji Hand 2 · Stanford Movement Lab · Updated 2026-12-21</span>
+</footer>
+</main>
+
+<script>
+const SONGS = [
+  {
+    id: "counter_clockwise_clock",
+    num: "01",
+    titleEn: "Counter-Clockwise Clock (Intro)",
+    titleZh: "周杰伦《反方向的钟》14 小节前奏",
+    tempo: "1/2×",
+    dur: "1:23",
+    durS: "83.3 s",
+    notesSummary: "71 notes (45 fretted + 26 open)",
+    fretboard: "S2–S6 · Frets 0–5 (Am)",
+    modelShort: "Telecaster v1e · Free guitar",
+    queueScore: "45/45 strict holds (100%) · 71/71 synced (100%)",
+    video: "../assets/guitar-hub/playlist/clock12_half_fourview_actual_audio.mp4",
+    audio: "../assets/guitar-hub/playlist/counter_clockwise_clock_c203.mp3",
+    poster: "../assets/guitar-hub/playlist/counter_clockwise_clock_poster.jpg",
+    kpis: [
+      { val: "67 / 71 (94.4%)", cls: "ok", lbl: "C203 Exact Pitch", sub: "Wire-only 71/71 = 100% · 0 wrong-fret" },
+      { val: "45 / 45 (100%)", cls: "ok", lbl: "Strict Left Holds", sub: "0 adjacent-string touches" },
+      { val: "71 / 71 (100%)", cls: "ok", lbl: "Clean & Synced Picks", sub: "+14 ms median release timing" },
+      { val: "13.2 mm · 1.5°", cls: "sim", lbl: "Max Guitar Drift", sub: "83.3 s continuous · 0 resets" }
+    ],
+    table: {
+      left: "45 / 45 (100% strict)",
+      right: "71 / 71 clean · 100% sync",
+      pitch: "94.4% (wire 100%)"
+    },
+    chapters: [
+      { t: 1.2, label: "Intro (R:S6F5 → I:S6F3)" },
+      { t: 13.4, label: "Bar 3 Fmaj7 motif" },
+      { t: 25.5, label: "Bar 5 C / G bass walk" },
+      { t: 49.8, label: "Bar 9 theme variation" },
+      { t: 72.6, label: "Bar 13 closing cadence" }
+    ]
+  },
+  {
+    id: "mario_quarter",
+    num: "02",
+    titleEn: "Super Mario Bros. Theme",
+    titleZh: "超级马里奥主题曲",
+    tempo: "1/4×",
+    dur: "2:46",
+    durS: "165.8 s",
+    notesSummary: "136 notes (105 fretted + 31 open)",
+    fretboard: "S3–S6 · Frets 0–8 (Pos 1/3/6)",
+    modelShort: "Telecaster v1e · Free guitar",
+    queueScore: "130/136 exact pitch (95.6%) · 136/136 clean",
+    video: "../assets/guitar-hub/apriltag-1218/mario_de14_quarter_full166s_actual_audio.mp4",
+    audio: "../assets/guitar-hub/playlist/mario_quarter_c203.mp3",
+    poster: "../assets/guitar-hub/playlist/mario_quarter_poster.jpg",
+    kpis: [
+      { val: "130 / 136 (95.6%)", cls: "ok", lbl: "C203 Exact Pitch", sub: "Final 88 / 88 notes = 100%" },
+      { val: "98.0 / 105 (93.3%)", cls: "sim", lbl: "Left Holds (±10 mm)", sub: "97/105 under soft limits + 30 ms" },
+      { val: "136 / 136 (100%)", cls: "ok", lbl: "Clean Right Picks", sub: "0 neighbor hits · 96.3% synced" },
+      { val: "11.4 mm · 1.5°", cls: "sim", lbl: "Max Guitar Drift", sub: "165.8 s continuous · 0 resets" }
+    ],
+    table: {
+      left: "98.0 / 105 (±10 mm mean)",
+      right: "136 / 136 clean · 96.3% sync",
+      pitch: "130 / 136 (95.6%)"
+    },
+    chapters: [
+      { t: 1.2, label: "Intro fanfare" },
+      { t: 12.0, label: "Section A main theme" },
+      { t: 55.7, label: "88/88 perfect run start" },
+      { t: 98.0, label: "Pos-6 fret-8 shift" },
+      { t: 140.0, label: "Closing phrase" }
+    ]
+  },
+  {
+    id: "g_major_scale",
+    num: "03",
+    titleEn: "G-Major Scale (Full Fretboard)",
+    titleZh: "G 大调全把位六弦音阶",
+    tempo: "1/2×",
+    dur: "0:47",
+    durS: "47.3 s",
+    notesSummary: "70 fretted notes (2 octaves up & down)",
+    fretboard: "S1–S6 (all 6 strings) · Frets 2–8",
+    modelShort: "Telecaster v1c/v1e · Free guitar",
+    queueScore: "69/70 G4p holds · C203 F1 0.921 (±50 ms)",
+    video: "../assets/guitar-hub/playlist/scale_g_major_fourview_actual_audio.mp4",
+    audio: "../assets/guitar-hub/playlist/g_major_scale_c203.mp3",
+    poster: "../assets/guitar-hub/playlist/g_major_scale_poster.jpg",
+    kpis: [
+      { val: "0.921 / 0.936", cls: "ok", lbl: "C203 Pitch F1 (±50/120ms)", sub: "Wire-only F1 = 0.967 · 10-w mean 0.898" },
+      { val: "69 / 70 (98.6%)", cls: "ok", lbl: "Left G4p Strict", sub: "All 6 strings S1–S6 including pinky F8" },
+      { val: "18.1 ms MAE", cls: "sim", lbl: "Pick Release Timing", sub: "+2.1 ms bias · 94.1% sounding" },
+      { val: "9.4 mm · 1.4°", cls: "sim", lbl: "Max Guitar Drift", sub: "47.3 s continuous · 0 resets" }
+    ],
+    table: {
+      left: "69 / 70 (98.6% G4p)",
+      right: "69 / 70 on-time (18 ms MAE)",
+      pitch: "F1 0.921 (wire 0.967)"
+    },
+    chapters: [
+      { t: 4.1, label: "Low strings S1–S2 up" },
+      { t: 14.5, label: "Middle strings S3–S4" },
+      { t: 24.0, label: "High S5–S6 peak (pinky F8)" },
+      { t: 35.0, label: "Descending S6 → S1" }
+    ]
+  },
+  {
+    id: "house_of_the_rising_sun",
+    num: "04",
+    titleEn: "House of the Rising Sun",
+    titleZh: "《日升之屋》多指开放和弦分解",
+    tempo: "1/2×",
+    dur: "0:21",
+    durS: "21.3 s",
+    notesSummary: "60 arpeggio picks across 8 open chords",
+    fretboard: "S2–S6 · Frets 0–3 (Am–C–D–F–E7)",
+    modelShort: "Free-guitar D1b pad physics",
+    queueScore: "8/8 multi-finger chords · 60 arpeggio picks",
+    video: "../assets/guitar-hub/playlist/house_rising_sun_fourview_actual_audio.mp4",
+    audio: "../assets/guitar-hub/playlist/house_of_the_rising_sun_c203.mp3",
+    poster: "../assets/guitar-hub/playlist/house_of_the_rising_sun_poster.jpg",
+    kpis: [
+      { val: "8 / 8 Chords", cls: "ok", lbl: "Multi-Finger Chords", sub: "Am · C · D · F · E7 (L3 88.7%)" },
+      { val: "0.566 (0.637 wire)", cls: "sim", lbl: "Arpeggio Pitch F1", sub: "Simultaneous 2–3 finger chord holds" },
+      { val: "86.7% Pick Hit", cls: "sim", lbl: "Perturbed Right Hand", sub: "Holds guitar under 40 N lateral pushes" },
+      { val: "11.2 mm · 1.6°", cls: "sim", lbl: "Max Guitar Drift", sub: "21.3 s continuous · 0 resets" }
+    ],
+    table: {
+      left: "8 / 8 multi-finger chords",
+      right: "60 arpeggio picks (86.7% hit)",
+      pitch: "F1 0.566 (wire 0.637)"
+    },
+    chapters: [
+      { t: 0.5, label: "Am → C arpeggio" },
+      { t: 5.8, label: "D → F 3-finger shift" },
+      { t: 11.2, label: "Am → E7 turnaround" },
+      { t: 16.5, label: "Final Am → E7 cadence" }
+    ]
+  }
+];
+
+let curIdx = 0;
+let autoNext = true;
+
+const video = document.getElementById("main-video");
+const nowIdx = document.getElementById("now-idx");
+const nowTitle = document.getElementById("now-title");
+const nowSub = document.getElementById("now-sub");
+const nowTempo = document.getElementById("now-tempo");
+const dlMp4 = document.getElementById("dl-mp4");
+const dlMp3 = document.getElementById("dl-mp3");
+const chaptersEl = document.getElementById("chapters");
+const kpisEl = document.getElementById("kpis");
+const queueList = document.getElementById("queue-list");
+const repTbody = document.getElementById("rep-tbody");
+const btnPlay = document.getElementById("btn-play");
+const btnPrev = document.getElementById("btn-prev");
+const btnNext = document.getElementById("btn-next");
+const btnAuto = document.getElementById("btn-autonext");
+
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function renderStaticLists() {
+  queueList.innerHTML = SONGS.map((s, i) => `
+    <button type="button" class="q-item${i === curIdx ? " active" : ""}" data-idx="${i}">
+      <div class="q-thumb">
+        <img src="${s.poster}" alt="${s.titleEn} four-view preview" loading="lazy">
+        <span class="q-playing">NOW</span>
+        <span class="q-dur">${s.dur}</span>
+      </div>
+      <div class="q-body">
+        <div class="q-row1">
+          <span class="q-num">Track ${s.num}</span>
+          <span class="q-tempo">${s.tempo}</span>
+        </div>
+        <div class="q-title">${s.titleEn}</div>
+        <div class="q-zh">${s.titleZh}</div>
+        <div class="q-score">${s.queueScore}</div>
+      </div>
+    </button>
+  `).join("");
+
+  repTbody.innerHTML = SONGS.map((s, i) => `
+    <tr data-idx="${i}" class="${i === curIdx ? "active-row" : ""}">
+      <td><b>${s.num}</b></td>
+      <td><b>${s.titleEn}</b><br><span style="font-size:13px;color:var(--mut)">${s.titleZh}</span></td>
+      <td class="num"><b>${s.tempo}</b> · ${s.durS}</td>
+      <td class="num">${s.notesSummary}</td>
+      <td>${s.fretboard}</td>
+      <td class="strong-sim">${s.table.left}</td>
+      <td>${s.table.right}</td>
+      <td class="strong-ok">${s.table.pitch}</td>
+      <td class="num"><span class="play-mini">▶ Play</span></td>
+    </tr>
+  `).join("");
+
+  queueList.querySelectorAll(".q-item").forEach(btn => {
+    btn.addEventListener("click", () => selectTrack(Number(btn.dataset.idx), true));
+  });
+  repTbody.querySelectorAll("tr").forEach(row => {
+    row.addEventListener("click", () => {
+      selectTrack(Number(row.dataset.idx), true);
+      document.getElementById("player").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+function selectTrack(idx, autoplay) {
+  curIdx = (idx + SONGS.length) % SONGS.length;
+  const s = SONGS[curIdx];
+  history.replaceState(null, "", `#${s.id}`);
+
+  nowIdx.textContent = `Track ${s.num} / 0${SONGS.length}`;
+  nowTitle.textContent = `${s.titleEn} · ${s.titleZh}`;
+  nowSub.textContent = `${s.durS} · ${s.notesSummary} · ${s.fretboard} · ${s.modelShort}`;
+  nowTempo.textContent = `${s.tempo} Tempo · 0 Resets`;
+
+  if (video.getAttribute("src") !== s.video) {
+    video.poster = s.poster;
+    video.src = s.video;
+    video.load();
+  }
+  dlMp4.href = s.video;
+  dlMp4.setAttribute("download", `${s.id}_fourview_actual_audio.mp4`);
+  dlMp3.href = s.audio;
+  dlMp3.setAttribute("download", `${s.id}_c203_audio.mp3`);
+
+  chaptersEl.innerHTML = s.chapters.map(c =>
+    `<button type="button" data-t="${c.t}"><span>${fmtTime(c.t)}</span>${c.label}</button>`
+  ).join("");
+  chaptersEl.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => {
+      video.currentTime = Number(b.dataset.t);
+      video.play().catch(() => {});
+    });
+  });
+
+  kpisEl.innerHTML = s.kpis.map(k => `
+    <div class="kpi">
+      <div class="val ${k.cls}">${k.val}</div>
+      <div class="lbl">${k.lbl}</div>
+      <div class="sub">${k.sub}</div>
+    </div>
+  `).join("");
+
+  queueList.querySelectorAll(".q-item").forEach((el, i) => el.classList.toggle("active", i === curIdx));
+  repTbody.querySelectorAll("tr").forEach((el, i) => el.classList.toggle("active-row", i === curIdx));
+
+  if (autoplay) {
+    video.play().catch(() => {});
+  }
+}
+
+btnPrev.addEventListener("click", () => selectTrack(curIdx - 1, true));
+btnNext.addEventListener("click", () => selectTrack(curIdx + 1, true));
+btnPlay.addEventListener("click", () => {
+  if (video.paused) video.play().catch(() => {});
+  else video.pause();
+});
+video.addEventListener("play", () => { btnPlay.textContent = "⏸ Pause"; });
+video.addEventListener("pause", () => { btnPlay.textContent = "▶ Play"; });
+video.addEventListener("ended", () => {
+  if (autoNext) selectTrack(curIdx + 1, true);
+});
+btnAuto.addEventListener("click", () => {
+  autoNext = !autoNext;
+  btnAuto.setAttribute("aria-pressed", String(autoNext));
+  btnAuto.textContent = `Auto-next: ${autoNext ? "ON" : "OFF"}`;
+});
+
+renderStaticLists();
+const initHash = location.hash.replace(/^#/, "");
+const foundIdx = SONGS.findIndex(s => s.id === initHash);
+selectTrack(foundIdx >= 0 ? foundIdx : 0, false);
+</script>
+</body>
+</html>
